@@ -5,8 +5,8 @@ Claude updates this file at the end of every task. It is how a new session knows
 ## Current
 
 - Phase: 2 (Phase 1 done; still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
-- Next task: 2.3
-- Waiting on user: no
+- Next task: 2.3 (tests written and committed; G-model pending)
+- Waiting on user: yes (push branch `migration`, run the G-model Colab cell, report the `G-model tier ...` line and pass/fail)
 
 ## Decisions log
 
@@ -45,6 +45,11 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 2.2 | Plotting deps (cartopy, plotly, matplotlib) as an optional extra? | No, required for now: `bfm/utils.py` imports them at module level and `dataloader_monthly` imports it. Revisit in Phase 5 (lazy imports). |
 | 2026-12-16 | 2.2 | Fork deps never imported (torchvision, torchaudio, psutil, pynvml, nbformat)? | Leave all 5 out; torchvision still comes via timm. |
 | 2026-12-16 | 2.2 | torch floor for bioanalyst? | Fork floor `>=2.7.1`, so Colab can keep torch 2.11+cu128 and G-model can pass tier 1. Workspace still resolves 2.15 via atlas. |
+| 2026-12-16 | 2.3 | Where do G-keys and G-model live? | Both in `tests/golden/` (`test_keys.py`, `test_model.py`), helpers in `tests/golden/_helpers.py`. |
+| 2026-12-16 | 2.3 | Checkpoint key source for G-keys? | Safetensors header from the HF Hub (`HfApi.parse_safetensors_file_metadata`) on every fast-suite run; fails offline. Also checks the Hub file's LFS sha256 against the manifest. |
+| 2026-12-16 | 2.3 | Colab has Python 3.12 but bioanalyst requires >=3.13. How to install for G-model? | `pip install --ignore-requires-python` in the Colab cell only; nothing changes in the repo. |
+| 2026-12-16 | 2.3 | Where to declare `safetensors` / `huggingface_hub` (used by tests)? | Root `[dependency-groups] dev`. |
+| 2026-12-16 | 2.3 | G-model needs the code pushed before the gate can pass. Commit rule? | Exception for 2.3: commit the tests now, then a second commit `migration 2.3: record G-model result`. |
 | 2026-12-16 | 1.3 | Where do the golden fixtures live? | Drive `MyDrive/bfm-golden-2026-12-16` is canonical; Colab `BFM_GOLDEN_DIR=/content/drive/MyDrive/bfm-golden-2026-12-16`. Never edited; checked against the manifest sha256. |
 
 ## Gate results
@@ -60,6 +65,7 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 1.3 | Determinism + Phase 1 gate | pass | from `tests/golden/manifest.json` (Colab L4) | Run 1 vs run 2 bitwise equal on all 429 tensors (max abs/rel diff 0, 0 NaN-mask mismatches). Manifest committed in `f1fe668`; user confirmed fixture location. |
 | 2026-12-16 | 2.1 | copy check + G-lint + uv lock/sync | pass | local (Windows) | Scratchpad script compared `packages/bioanalyst` with `git archive e8629b1` of the fork: 45 files + LICENSE.txt byte-identical after rewriting 58 `bfm_model` import lines; no `bfm_model` import left. `uv lock` adds `bioanalyst` 0.4.0 (no deps). `ruff check`, `ruff format --check` clean; pytest 5 passed (5 collected). Import smoke test not possible until 2.2 adds deps. |
 | 2026-12-16 | 2.2 | uv lock + sync + import smoke + G-lint | pass | local (Windows), lock is universal (has linux x86_64 wheels) | 160 packages locked. `uv sync --all-packages` OK. `bioanalyst.bfm.{model, model_helpers, dataloader_monthly, dataloader_helpers, train_lighting, test_lighting, rollout_finetuning, eval_plots}` import; no `bfm_model` module loaded. torch 2.15.0+cpu, lightning 2.6.6, numpy 2.5.5, timm 1.0.32. `ruff check`, `ruff format --check` clean; pytest 5 passed. |
+| 2026-12-16 | 2.3 | G-keys + G-lint | pass | local (Windows, CPU, HF Hub reachable) | `ruff check`, `ruff format --check` clean; pytest 8 passed (5 conftest + 3 G-keys), 1 deselected (G-model). G-keys: Hub LFS sha256 = manifest; missing keys = the 14 expected, none unexpected; all 293 shared keys match shape and dtype. Negative check: `model.embed_dim=512` gives 296 shape diffs. `compare()` checked on fake bf16 tensors: identical passes tier 1, a 1-ulp change fails tier 1 and passes tier 2, a NaN-mask change fails tier 2. G-model pending (USER, Colab). |
 | 2026-12-15 | 0.3 | 3.13 dependency dry run | pass | local (Windows), lock also for linux x86_64 | uv 0.8.2, CPython 3.13.5. 168 packages resolved. All 17 deps + atlas import; `bfm_model.bfm.{model,train_lighting,test_lighting,dataloader_monthly,rollout_finetuning}` import from `reference/`; CPU bf16 autocast works. No GPU/CUDA check (Windows has CPU torch). |
 
 ## Task log

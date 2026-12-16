@@ -30,6 +30,8 @@ extend-exclude = ["notebooks", "packages/bioanalyst/src/bioanalyst"]
 
 [dependency-groups]
 dev = [
+    "huggingface-hub>=2.7.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "safetensors>=0.8.0",
 ]
