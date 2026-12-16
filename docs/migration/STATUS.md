@@ -5,7 +5,7 @@ Claude updates this file at the end of every task. It is how a new session knows
 ## Current
 
 - Phase: 2 (Phase 1 done; still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
-- Next task: 2.2
+- Next task: 2.3
 - Waiting on user: no
 
 ## Decisions log
@@ -41,6 +41,10 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 2.1 | Ruff on the copied fork code (304 errors, 35 files to reformat)? | Exclude `packages/bioanalyst/src/bioanalyst` via ruff `extend-exclude` until Phase 5 restyles it. |
 | 2026-12-16 | 2.1 | `pyproject.toml` for bioanalyst in 2.1? | Minimal: name `bioanalyst`, version 0.4.0, `requires-python >=3.13`, uv_build, `dependencies = []`; deps come in 2.2. |
 | 2026-12-16 | 2.1 | pytest collects the fork's `bfm/test_lighting.py` from `packages/`. Fix? | Root `testpaths = ["tests", "packages/*/tests"]`. |
+| 2026-12-16 | 2.2 | bioanalyst runtime deps? | The 15 imported on the train/infer/finetune path: cartopy, einops, fvcore, hydra-core, lightning, matplotlib, mlflow (needed by Lightning's `MLFlowLogger`), numpy, omegaconf, pandas, plotly, python-dateutil, timm, torch, typer. Fork floors. |
+| 2026-12-16 | 2.2 | Plotting deps (cartopy, plotly, matplotlib) as an optional extra? | No, required for now: `bfm/utils.py` imports them at module level and `dataloader_monthly` imports it. Revisit in Phase 5 (lazy imports). |
+| 2026-12-16 | 2.2 | Fork deps never imported (torchvision, torchaudio, psutil, pynvml, nbformat)? | Leave all 5 out; torchvision still comes via timm. |
+| 2026-12-16 | 2.2 | torch floor for bioanalyst? | Fork floor `>=2.7.1`, so Colab can keep torch 2.11+cu128 and G-model can pass tier 1. Workspace still resolves 2.15 via atlas. |
 | 2026-12-16 | 1.3 | Where do the golden fixtures live? | Drive `MyDrive/bfm-golden-2026-12-16` is canonical; Colab `BFM_GOLDEN_DIR=/content/drive/MyDrive/bfm-golden-2026-12-16`. Never edited; checked against the manifest sha256. |
 
 ## Gate results
@@ -55,11 +59,14 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 1.2 | Golden fixture run | pass (2nd attempt) | Colab, NVIDIA L4 | Attempt 1 stopped at the checkpoint check (11 latent + 3 `identity_*` missing keys; plan corrected, see Decisions). Attempt 2: 4 batch files, all with NaNs in Land/Agriculture/Forest; exact 14 missing keys; `identity_*` never called; 3 samples, 429 tensors; run 1 vs run 2 bitwise equal (max abs/rel diff 0, 0 NaN-mask mismatches). Colab: Python 3.12.13, torch 2.11.0+cu128, lightning 2.6.6, numpy 2.0.2. Output in Drive `MyDrive/bfm-golden-2026-12-16`; `manifest.json` copied to `tests/golden/`. |
 | 2026-12-16 | 1.3 | Determinism + Phase 1 gate | pass | from `tests/golden/manifest.json` (Colab L4) | Run 1 vs run 2 bitwise equal on all 429 tensors (max abs/rel diff 0, 0 NaN-mask mismatches). Manifest committed in `f1fe668`; user confirmed fixture location. |
 | 2026-12-16 | 2.1 | copy check + G-lint + uv lock/sync | pass | local (Windows) | Scratchpad script compared `packages/bioanalyst` with `git archive e8629b1` of the fork: 45 files + LICENSE.txt byte-identical after rewriting 58 `bfm_model` import lines; no `bfm_model` import left. `uv lock` adds `bioanalyst` 0.4.0 (no deps). `ruff check`, `ruff format --check` clean; pytest 5 passed (5 collected). Import smoke test not possible until 2.2 adds deps. |
+| 2026-12-16 | 2.2 | uv lock + sync + import smoke + G-lint | pass | local (Windows), lock is universal (has linux x86_64 wheels) | 160 packages locked. `uv sync --all-packages` OK. `bioanalyst.bfm.{model, model_helpers, dataloader_monthly, dataloader_helpers, train_lighting, test_lighting, rollout_finetuning, eval_plots}` import; no `bfm_model` module loaded. torch 2.15.0+cpu, lightning 2.6.6, numpy 2.5.5, timm 1.0.32. `ruff check`, `ruff format --check` clean; pytest 5 passed. |
 | 2026-12-15 | 0.3 | 3.13 dependency dry run | pass | local (Windows), lock also for linux x86_64 | uv 0.8.2, CPython 3.13.5. 168 packages resolved. All 17 deps + atlas import; `bfm_model.bfm.{model,train_lighting,test_lighting,dataloader_monthly,rollout_finetuning}` import from `reference/`; CPU bf16 autocast works. No GPU/CUDA check (Windows has CPU torch). |
 
 ## Task log
 
 Newest first. One entry per finished task: what changed, commit hash, anything left open.
+
+- **2.2** (2026-12-16): `packages/bioanalyst/pyproject.toml` declares the 15 runtime deps found by an AST import graph from the train/test/finetune entry points (plus `eval_plots`, which the notebook uses). Floors are the fork's; pandas uses the fork's dev floor; omegaconf, python-dateutil and matplotlib have no floor (none in the fork). `uv.lock` updated. Notes: (a) resolved versions are newer than the fork was tested on, some by a major version: pandas 3.1.2, python-dateutil 4.0.0, numpy 2.5.5, torch 2.15 locally. G-model on Colab keeps torch 2.11. (b) Off-path modules import packages that are not declared: `prediction_viewer`/`rollout_viewer` (streamlit, easy_mpl, skillmetrics, sklearn, scipy, shapely), `bfm/safetensors.py` (safetensors, huggingface_hub). Importing them fails; they are candidates for removal in 2.4. (c) G-keys in 2.3 needs `safetensors` + `huggingface_hub` to read the checkpoint; they are not runtime deps yet (decide in 2.3). Commit: see `git log --grep "migration 2.2"`.
 
 - **2.1** (2026-12-16): New `packages/bioanalyst`: `src/bioanalyst/` = fork `bfm_model/` at `e8629b1` (from `git archive`, so LF and no caches), including `bfm/configs/train_config.yaml`; `batch_statistics/` (stats JSON, `statistics.json`, `europe_Land_2020_grid.pkl`); `LICENSE.txt` (MIT, TNO); new `NOTICE` (upstream/fork URLs and commits, what changed); minimal `pyproject.toml`. Only change to the code: `from/import bfm_model` -> `bioanalyst` on 58 lines, one of them the usage example in the `bfm/eval_plots.py` docstring. The variable `bfm_model` in `bfm/test_lighting.py` and the function `setup_bfm_model` are unchanged. Root `pyproject.toml`: ruff `extend-exclude` adds the copy; pytest `testpaths` now `["tests", "packages/*/tests"]`. Notes: (a) plain `uv sync` installs only the root's (empty) deps and removed torch from the venv; use `uv sync --all-packages` (CLAUDE.md says `uv sync`; worth updating). (b) `land_mask_path` in the config stays relative (`batch_statistics/...`), so it resolves only when cwd is `packages/bioanalyst`; it only affects the loss. Commit: see `git log --grep "migration 2.1"`.
 

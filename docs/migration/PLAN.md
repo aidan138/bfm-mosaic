@@ -69,7 +69,7 @@ Tests that need a GPU are marked `gpu`, tests that need raw data `data`. They sk
 ## Phase 2: `packages/bioanalyst` (copy, don't restyle)
 
 - [x] 2.1 Copy `reference/bfm-model/bfm_model` to `packages/bioanalyst/src/bioanalyst/` **unchanged** except the import prefix `bfm_model` -> `bioanalyst`. Copy LICENSE.txt and add NOTICE (upstream URL, fork URL, commits). Also copy `batch_statistics/` and the config.
-- [ ] 2.2 `pyproject.toml` with the runtime dependencies actually imported on the train/infer path. ASK before moving plotting deps (cartopy, plotly, matplotlib) to an optional extra.
+- [x] 2.2 `pyproject.toml` with the runtime dependencies actually imported on the train/infer path. ASK before moving plotting deps (cartopy, plotly, matplotlib) to an optional extra.
 - [ ] 2.3 Write G-keys and G-model tests.
 - Gate: G-keys, G-lint, then USER runs G-model in Colab.
 - [ ] 2.4 Remove dead modules, one commit each, with G-keys after each. Candidates (no import from the train/infer/finetune path): `prediction_viewer.py`, `rollout_viewer.py`, `rollouts.py`, `safetensors.py`, `perceiver_core/flexible_perceiver_io.py`, `perceiver_core/perceiver_original.py`. ASK once with the final list before deleting. `mvit/` is imported by `model.py` and `model_helpers.py`: removing it changes model code, so ASK separately.
