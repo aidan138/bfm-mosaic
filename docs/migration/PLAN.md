@@ -61,7 +61,7 @@ Tests that need a GPU are marked `gpu`, tests that need raw data `data`. They sk
   - the checkpoint's key list and shapes;
   - the catalog report parquet and the arguments used for `build_batches`;
   - `manifest.json` with sha256 of every file, the fork commits, torch/lightning versions and GPU name.
-- [ ] 1.2 USER runs it in Colab and copies `manifest.json` into `tests/golden/`. Claude stops and waits.
+- [x] 1.2 USER runs it in Colab and copies `manifest.json` into `tests/golden/`. Claude stops and waits.
 - [ ] 1.3 Determinism check: the script runs predictions twice; Claude proposes a tolerance from the observed difference. ASK to confirm it.
 - Gate: manifest committed; the user has confirmed where the fixtures live.
 

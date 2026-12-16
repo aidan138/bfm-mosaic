@@ -5,8 +5,8 @@ Claude updates this file at the end of every task. It is how a new session knows
 ## Current
 
 - Phase: 1 (still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
-- Next task: 1.2 (USER runs `scripts/make_golden_fixtures.py` in Colab; Claude gives one cell)
-- Waiting on user: yes (1.2: run the Colab cell for `scripts/make_golden_fixtures.py`, report the output, copy `manifest.json` to `tests/golden/`)
+- Next task: 1.3 (determinism check and tolerance, ASK)
+- Waiting on user: no
 
 ## Decisions log
 
@@ -45,11 +45,14 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-15 | 0.2 | ruff check + format --check (sanity; G-lint after 0.4) | pass | local (Windows) | No code changed; 8 files already formatted. |
 | 2026-12-15 | 0.4 | G-lint (Phase 0 gate) | pass | local (Windows) | `ruff check`, `ruff format --check` clean; `pytest -m "not gpu and not data"`: 5 passed. CUDA path of `test_runs_when_env_set` not exercised (CPU torch); it takes the no-CUDA branch. |
 | 2026-12-15 | 1.1 | G-lint + `--help` smoke test | pass | local (Windows) | `ruff check`, `ruff format --check` clean; pytest 5 passed; `--help` runs (forks imported only in `main()`). Helpers (`ZeroFillCollate`, `to_plain`, `compare_runs`) checked on CPU with fake namedtuple batches and numpy added just for that check (`uv run --with numpy`). Real run is 1.2 (GPU + BioCube). |
+| 2026-12-16 | 1.2 | Golden fixture run | pass (2nd attempt) | Colab, NVIDIA L4 | Attempt 1 stopped at the checkpoint check (11 latent + 3 `identity_*` missing keys; plan corrected, see Decisions). Attempt 2: 4 batch files, all with NaNs in Land/Agriculture/Forest; exact 14 missing keys; `identity_*` never called; 3 samples, 429 tensors; run 1 vs run 2 bitwise equal (max abs/rel diff 0, 0 NaN-mask mismatches). Colab: Python 3.12.13, torch 2.11.0+cu128, lightning 2.6.6, numpy 2.0.2. Output in Drive `MyDrive/bfm-golden-2026-12-16`; `manifest.json` copied to `tests/golden/`. |
 | 2026-12-15 | 0.3 | 3.13 dependency dry run | pass | local (Windows), lock also for linux x86_64 | uv 0.8.2, CPython 3.13.5. 168 packages resolved. All 17 deps + atlas import; `bfm_model.bfm.{model,train_lighting,test_lighting,dataloader_monthly,rollout_finetuning}` import from `reference/`; CPU bf16 autocast works. No GPU/CUDA check (Windows has CPU torch). |
 
 ## Task log
 
 Newest first. One entry per finished task: what changed, commit hash, anything left open.
+
+- **1.2** (2026-12-16): User ran the script in Colab twice. First run failed the checkpoint check: the 14 missing keys are 11 latent aliases + 3 `backbone.encoder_layers.0.downsample.identity_*` (upstream `f695458`). With approval, PLAN.md and CLAUDE.md now list that exact set, and the script checks it and hooks the `identity_*` modules (exits if called). Second run passed; `tests/golden/manifest.json` added (unchanged from Colab). Notes: (a) `predictions.pt` and `predictions_run2.pt` have different sha256 although every tensor is bitwise equal, so G-model must compare tensors, not file hashes. (b) Scan found 0 red-list files (same download patterns as the notebook), so golden batches have empty `redlist_variables`. (c) Colab ran torch 2.11 / numpy 2.0.2; the workspace resolves torch 2.15 / numpy 2.5 (0.3), so G-model in 2.3 will be the first cross-version check. (d) `tee` into Drive failed on attempt 1; attempt 2 logged to `/content` and copied to `MyDrive/bfm-golden-2026-12-16.log`. Open for the Phase 1 gate: user confirms the fixtures' permanent location (`$BFM_GOLDEN_DIR`). Commit: see `git log --grep "migration 1.2"`.
 
 - **1.1** (2026-12-15): New `scripts/make_golden_fixtures.py` (Colab, argparse). Checks fork HEADs (`3a42c3c`, `e8629b1`) and that `bfm_data`/`bfm_model` import from the given clones; runs `build_report` + `build_batches(fill_nan=False)` (notebook cells 31/33); writes `nan_report.json`; loads the HF checkpoint with the cell-36 overrides and exits unless the missing keys are exactly the 14 alias keys; runs `trainer.predict` (bf16-mixed) twice through the fork dataloader with an all-groups zero-fill collate wrapper; saves `predictions.pt`, `predictions_run2.pt`, `checkpoint_keys.json` (key, shape, dtype), `catalog_report.parquet`, `build_batches_args.json`, and `manifest.json` (sha256 of every file, fork commits, checkpoint sha256, versions, GPU, determinism stats). Notes: (a) `land_mask_path` stays relative as in the notebook; it only affects the loss, not predictions. (b) numpy is not a workspace dependency; the script only needs it on Colab. (c) The catalog report stores paths under `--biocube-root`; G-batch must account for that. Commit: see `git log --grep "migration 1.1"`.
 
