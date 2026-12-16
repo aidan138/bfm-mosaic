@@ -4,8 +4,8 @@ Claude updates this file at the end of every task. It is how a new session knows
 
 ## Current
 
-- Phase: 1 (still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
-- Next task: 1.3 (determinism check and tolerance, ASK)
+- Phase: 2 (Phase 1 done; still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
+- Next task: 2.1
 - Waiting on user: no
 
 ## Decisions log
@@ -35,6 +35,9 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-15 | 1.1 | Prediction file format? | Plain nested dicts/lists/tensors via `torch.save`, loadable with `weights_only=True` and without the fork (namedtuples become dicts with the same field names). |
 | 2026-12-15 | 1.1 | Save the second determinism run? | Yes, `predictions_run2.pt` next to `predictions.pt`; diff stats also in the manifest. |
 | 2026-12-16 | 1.2 | First Colab run: missing keys are 11 `encoder._latent_parameter_list.N` + 3 `backbone.encoder_layers.0.downsample.identity_*` (upstream `f695458`), not 14 latent keys. What now? | Correct PLAN.md and CLAUDE.md to that exact set; the script checks the exact set and hooks `identity_norm`/`identity_expansion`, exiting if they are called during prediction. |
+| 2026-12-16 | 1.3 | Write the tolerance and fixture location into PLAN.md? | Yes: new rows in Fixed reference points (approved). |
+| 2026-12-16 | 1.3 | G-model tolerance? | Two-tier: bitwise (NaN-equal) when torch/CUDA/GPU match the manifest; otherwise `allclose(rtol=1.6e-2, atol=1e-5)`, NaN-equal, max diff reported, and the gate result records which tier passed. |
+| 2026-12-16 | 1.3 | Where do the golden fixtures live? | Drive `MyDrive/bfm-golden-2026-12-16` is canonical; Colab `BFM_GOLDEN_DIR=/content/drive/MyDrive/bfm-golden-2026-12-16`. Never edited; checked against the manifest sha256. |
 
 ## Gate results
 
@@ -46,11 +49,14 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-15 | 0.4 | G-lint (Phase 0 gate) | pass | local (Windows) | `ruff check`, `ruff format --check` clean; `pytest -m "not gpu and not data"`: 5 passed. CUDA path of `test_runs_when_env_set` not exercised (CPU torch); it takes the no-CUDA branch. |
 | 2026-12-15 | 1.1 | G-lint + `--help` smoke test | pass | local (Windows) | `ruff check`, `ruff format --check` clean; pytest 5 passed; `--help` runs (forks imported only in `main()`). Helpers (`ZeroFillCollate`, `to_plain`, `compare_runs`) checked on CPU with fake namedtuple batches and numpy added just for that check (`uv run --with numpy`). Real run is 1.2 (GPU + BioCube). |
 | 2026-12-16 | 1.2 | Golden fixture run | pass (2nd attempt) | Colab, NVIDIA L4 | Attempt 1 stopped at the checkpoint check (11 latent + 3 `identity_*` missing keys; plan corrected, see Decisions). Attempt 2: 4 batch files, all with NaNs in Land/Agriculture/Forest; exact 14 missing keys; `identity_*` never called; 3 samples, 429 tensors; run 1 vs run 2 bitwise equal (max abs/rel diff 0, 0 NaN-mask mismatches). Colab: Python 3.12.13, torch 2.11.0+cu128, lightning 2.6.6, numpy 2.0.2. Output in Drive `MyDrive/bfm-golden-2026-12-16`; `manifest.json` copied to `tests/golden/`. |
+| 2026-12-16 | 1.3 | Determinism + Phase 1 gate | pass | from `tests/golden/manifest.json` (Colab L4) | Run 1 vs run 2 bitwise equal on all 429 tensors (max abs/rel diff 0, 0 NaN-mask mismatches). Manifest committed in `f1fe668`; user confirmed fixture location. |
 | 2026-12-15 | 0.3 | 3.13 dependency dry run | pass | local (Windows), lock also for linux x86_64 | uv 0.8.2, CPython 3.13.5. 168 packages resolved. All 17 deps + atlas import; `bfm_model.bfm.{model,train_lighting,test_lighting,dataloader_monthly,rollout_finetuning}` import from `reference/`; CPU bf16 autocast works. No GPU/CUDA check (Windows has CPU torch). |
 
 ## Task log
 
 Newest first. One entry per finished task: what changed, commit hash, anything left open.
+
+- **1.3** (2026-12-16): No new run: the determinism result came from the committed manifest (bitwise equal). Tolerance agreed as two-tier, because G-model may run on a newer torch than the golden run (workspace floor 2.15 vs Colab 2.11). PLAN.md Fixed reference points: new G-model tolerance row; Golden fixtures row now names the Drive location. Phase 1 done. Open: 2.3 must read torch/CUDA/GPU from the manifest to choose the tier. Commit: see `git log --grep "migration 1.3"`.
 
 - **1.2** (2026-12-16): User ran the script in Colab twice. First run failed the checkpoint check: the 14 missing keys are 11 latent aliases + 3 `backbone.encoder_layers.0.downsample.identity_*` (upstream `f695458`). With approval, PLAN.md and CLAUDE.md now list that exact set, and the script checks it and hooks the `identity_*` modules (exits if called). Second run passed; `tests/golden/manifest.json` added (unchanged from Colab). Notes: (a) `predictions.pt` and `predictions_run2.pt` have different sha256 although every tensor is bitwise equal, so G-model must compare tensors, not file hashes. (b) Scan found 0 red-list files (same download patterns as the notebook), so golden batches have empty `redlist_variables`. (c) Colab ran torch 2.11 / numpy 2.0.2; the workspace resolves torch 2.15 / numpy 2.5 (0.3), so G-model in 2.3 will be the first cross-version check. (d) `tee` into Drive failed on attempt 1; attempt 2 logged to `/content` and copied to `MyDrive/bfm-golden-2026-12-16.log`. Open for the Phase 1 gate: user confirms the fixtures' permanent location (`$BFM_GOLDEN_DIR`). Commit: see `git log --grep "migration 1.2"`.
 
