@@ -1,6 +1,6 @@
 # House style
 
-Inferred from `packages/atlas/src/atlas/registry.py`. Items under "Open questions" are unconfirmed: Claude asks about them in task 0.2, moves the answers into the rules list, and deletes the section.
+Inferred from `packages/atlas/src/atlas/registry.py`, then confirmed with the user in task 0.2 (2026-12-15; answers in the STATUS.md Decisions log).
 
 ## Rules
 
@@ -12,12 +12,9 @@ Inferred from `packages/atlas/src/atlas/registry.py`. Items under "Open question
 - No code that runs at import time: scripts get a `main()` and an `if __name__ == "__main__":` guard.
 - No hardcoded absolute paths; paths come from config objects or arguments.
 - Use the `atlas.Registry` pattern for things selected by name (datasets, modalities, backbones).
-
-## Open questions (ask in 0.2)
-
-- Config: dataclasses, pydantic, or Hydra/OmegaConf (bfm-model already uses Hydra)?
-- Logging: stdlib `logging`, or something else? Should `print` be allowed in scripts?
-- CLI: typer (used upstream), argparse, or none?
-- Docstring format: Google, NumPy, or plain?
-- Line length (upstream uses 130; ruff default is 88)?
-- Test layout: per package (`packages/*/tests`) or top-level `tests/`?
+- Config: Hydra/OmegaConf, same as bfm-model, for all packages including new code.
+- Logging: stdlib `logging` with `logger = logging.getLogger(__name__)` in library code. `print` is allowed only in `scripts/` and notebooks.
+- CLI: scripts parse arguments with stdlib `argparse` inside `main()`. No typer.
+- Docstrings: Google style (`Args:`, `Returns:`, `Raises:` sections).
+- Line length: 88 (ruff default, nothing set in `pyproject.toml`).
+- Tests: unit tests per package in `packages/*/tests`. The top-level `tests/` holds only golden and cross-package tests.
