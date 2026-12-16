@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv sync)",
+      "Bash(uv sync *)",
+      "Bash(uv run pytest)",
+      "Bash(uv run pytest *)",
+      "Bash(uv run ruff *)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ],
+    "ask": [
+      "Bash(uv add *)",
+      "Bash(uv remove *)",
+      "Bash(uv lock *)",
+      "Bash(git rm *)",
+      "Bash(git mv *)",
+      "Bash(git checkout *)",
+      "Bash(git switch *)",
+      "Bash(git reset *)",
+      "Bash(git restore *)",
+      "Bash(git clone *)",
+      "Bash(rm *)"
+    ],
+    "deny": [
+      "Edit(/reference/**)",
+      "Edit(/tests/golden/manifest.json)",
+      "Bash(git push *)",
+      "Bash(git tag *)",
+      "Bash(git commit --amend *)",
+      "Bash(git rebase *)",
+      "Bash(git reset --hard *)"
+    ]
+  }
+}
