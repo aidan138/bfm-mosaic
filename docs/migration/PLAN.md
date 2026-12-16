@@ -68,7 +68,7 @@ Tests that need a GPU are marked `gpu`, tests that need raw data `data`. They sk
 
 ## Phase 2: `packages/bioanalyst` (copy, don't restyle)
 
-- [ ] 2.1 Copy `reference/bfm-model/bfm_model` to `packages/bioanalyst/src/bioanalyst/` **unchanged** except the import prefix `bfm_model` -> `bioanalyst`. Copy LICENSE.txt and add NOTICE (upstream URL, fork URL, commits). Also copy `batch_statistics/` and the config.
+- [x] 2.1 Copy `reference/bfm-model/bfm_model` to `packages/bioanalyst/src/bioanalyst/` **unchanged** except the import prefix `bfm_model` -> `bioanalyst`. Copy LICENSE.txt and add NOTICE (upstream URL, fork URL, commits). Also copy `batch_statistics/` and the config.
 - [ ] 2.2 `pyproject.toml` with the runtime dependencies actually imported on the train/infer path. ASK before moving plotting deps (cartopy, plotly, matplotlib) to an optional extra.
 - [ ] 2.3 Write G-keys and G-model tests.
 - Gate: G-keys, G-lint, then USER runs G-model in Colab.

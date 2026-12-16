@@ -6,6 +6,7 @@ requires-python = ">=3.13"
 members = [
     "atlas",
     "bfm-mosaic",
+    "bioanalyst",
 ]
 
 [[package]]
@@ -37,6 +38,11 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.6" },
 ]
+
+[[package]]
+name = "bioanalyst"
+version = "0.4.0"
+source = { editable = "packages/bioanalyst" }
 
 [[package]]
 name = "colorama"

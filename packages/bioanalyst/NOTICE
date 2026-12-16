@@ -1,0 +1,16 @@
+bioanalyst
+
+This package contains a copy of BioAnalyst (bfm-model) by TNO, licensed under
+the MIT License (see LICENSE.txt).
+
+Upstream: https://github.com/BioDT/bfm-model at commit 2aaf9cb
+Fork:     https://github.com/aidan138/bfm-model at commit e8629b1
+
+Copied from the fork commit e8629b1:
+- bfm_model/        -> src/bioanalyst/
+- batch_statistics/ -> batch_statistics/
+- LICENSE.txt       -> LICENSE.txt
+
+The only change to the copied code: the import prefix `bfm_model` was replaced
+by `bioanalyst` (in import statements and one docstring usage example in
+bfm/eval_plots.py). Later changes are recorded in the bfm-mosaic git history.

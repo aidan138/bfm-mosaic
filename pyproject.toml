@@ -12,7 +12,8 @@ package = false
 members = ["packages/*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "packages"]
+# Only test dirs: packages/*/src is never collected (the fork code has a test_lighting.py).
+testpaths = ["tests", "packages/*/tests"]
 norecursedirs = ["reference", ".*", "*.egg-info", "build", "dist", "node_modules", "__pycache__"]
 # pytester is used by tests/test_conftest.py to check the skip logic in tests/conftest.py.
 addopts = ["--strict-markers", "-p", "pytester"]
@@ -23,7 +24,9 @@ markers = [
 
 [tool.ruff]
 # reference/ is already skipped via .gitignore; notebooks/ is excluded until task 3.4 rewrites it.
-extend-exclude = ["notebooks"]
+# packages/bioanalyst/src/bioanalyst is the fork's code copied unchanged (task 2.1); it is
+# linted again when Phase 5 restyles it.
+extend-exclude = ["notebooks", "packages/bioanalyst/src/bioanalyst"]
 
 [dependency-groups]
 dev = [
