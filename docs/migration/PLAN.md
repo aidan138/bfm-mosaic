@@ -55,7 +55,7 @@ Tests that need a GPU are marked `gpu`, tests that need raw data `data`. They sk
 
 ## Phase 1: Golden fixtures (before any code moves)
 
-- [ ] 1.1 Write `scripts/make_golden_fixtures.py` for Colab, using the forks exactly as the notebook does. It saves:
+- [x] 1.1 Write `scripts/make_golden_fixtures.py` for Colab, using the forks exactly as the notebook does. It saves:
   - the golden batch files (ASK which months; default: 3 test months, including one with NaNs in Land/Agriculture/Forest);
   - predictions from `trainer.predict` on those batches (bf16, zero-fill as in the fork);
   - the checkpoint's key list and shapes;

@@ -4,8 +4,8 @@ Claude updates this file at the end of every task. It is how a new session knows
 
 ## Current
 
-- Phase: 1 (Phase 0 tasks done; USER step: tag `migration-reference` on both forks and push the tags)
-- Next task: 1.1
+- Phase: 1 (still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
+- Next task: 1.2 (USER runs `scripts/make_golden_fixtures.py` in Colab; Claude gives one cell)
 - Waiting on user: no
 
 ## Decisions log
@@ -30,6 +30,10 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-15 | 0.4 | Empty suite makes pytest exit 5. How does G-lint pass? | Self-test `tests/test_conftest.py` with pytest's built-in pytester. |
 | 2026-12-15 | 0.4 | Should the skips cover `packages/*/tests` too? | No: `tests/conftest.py` only, as the plan says. Decide later if a package test needs data. |
 | 2026-12-15 | 0.4 | `--strict-markers`? | Yes, in root pytest `addopts`. |
+| 2026-12-15 | 1.1 | Which months for the golden set? | `--start 2020-01-01 --end 2020-05-01`: 4 batch files (2020-01..04), 3 prediction samples (pretrain mode pairs file i with i+1). Script fails if no file has NaNs in Land/Agriculture/Forest. |
+| 2026-12-15 | 1.1 | Fork's `trainer.predict` path zero-fills only land/agriculture/forest/vegetation, but CLAUDE.md says all groups. Which for golden predictions? | All groups: wrap the fork's collate with `nan_to_num` on every field except `batch_metadata` (notebook cell 44). |
+| 2026-12-15 | 1.1 | Prediction file format? | Plain nested dicts/lists/tensors via `torch.save`, loadable with `weights_only=True` and without the fork (namedtuples become dicts with the same field names). |
+| 2026-12-15 | 1.1 | Save the second determinism run? | Yes, `predictions_run2.pt` next to `predictions.pt`; diff stats also in the manifest. |
 
 ## Gate results
 
@@ -39,11 +43,14 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-15 | 0.1 | G-lint (sanity, phase gate is after 0.4) | ruff pass; pytest collects 0 tests (exit 5) | local (Windows) | No tests exist yet (added in 0.4). Rule set unchanged by the new `[tool.ruff]` table. |
 | 2026-12-15 | 0.2 | ruff check + format --check (sanity; G-lint after 0.4) | pass | local (Windows) | No code changed; 8 files already formatted. |
 | 2026-12-15 | 0.4 | G-lint (Phase 0 gate) | pass | local (Windows) | `ruff check`, `ruff format --check` clean; `pytest -m "not gpu and not data"`: 5 passed. CUDA path of `test_runs_when_env_set` not exercised (CPU torch); it takes the no-CUDA branch. |
+| 2026-12-15 | 1.1 | G-lint + `--help` smoke test | pass | local (Windows) | `ruff check`, `ruff format --check` clean; pytest 5 passed; `--help` runs (forks imported only in `main()`). Helpers (`ZeroFillCollate`, `to_plain`, `compare_runs`) checked on CPU with fake namedtuple batches and numpy added just for that check (`uv run --with numpy`). Real run is 1.2 (GPU + BioCube). |
 | 2026-12-15 | 0.3 | 3.13 dependency dry run | pass | local (Windows), lock also for linux x86_64 | uv 0.8.2, CPython 3.13.5. 168 packages resolved. All 17 deps + atlas import; `bfm_model.bfm.{model,train_lighting,test_lighting,dataloader_monthly,rollout_finetuning}` import from `reference/`; CPU bf16 autocast works. No GPU/CUDA check (Windows has CPU torch). |
 
 ## Task log
 
 Newest first. One entry per finished task: what changed, commit hash, anything left open.
+
+- **1.1** (2026-12-15): New `scripts/make_golden_fixtures.py` (Colab, argparse). Checks fork HEADs (`3a42c3c`, `e8629b1`) and that `bfm_data`/`bfm_model` import from the given clones; runs `build_report` + `build_batches(fill_nan=False)` (notebook cells 31/33); writes `nan_report.json`; loads the HF checkpoint with the cell-36 overrides and exits unless the missing keys are exactly the 14 alias keys; runs `trainer.predict` (bf16-mixed) twice through the fork dataloader with an all-groups zero-fill collate wrapper; saves `predictions.pt`, `predictions_run2.pt`, `checkpoint_keys.json` (key, shape, dtype), `catalog_report.parquet`, `build_batches_args.json`, and `manifest.json` (sha256 of every file, fork commits, checkpoint sha256, versions, GPU, determinism stats). Notes: (a) `land_mask_path` stays relative as in the notebook; it only affects the loss, not predictions. (b) numpy is not a workspace dependency; the script only needs it on Colab. (c) The catalog report stores paths under `--biocube-root`; G-batch must account for that. Commit: see `git log --grep "migration 1.1"`.
 
 - **0.4** (2026-12-15): Root `pyproject.toml` pytest table: markers `gpu` and `data`, `addopts = ["--strict-markers", "-p", "pytester"]`. New `tests/conftest.py`: `golden_dir` / `biocube_root` session fixtures (skip if the env var is unset or not a directory) and a collection hook that skips `gpu`/`data` tests with a message naming what is missing and "A skipped gate is not a passed gate." New `tests/test_conftest.py` (5 pytester tests). Open: (a) USER step for Phase 0: tag `migration-reference` on both forks and push (Claude must not push). (b) The hook does not apply to `packages/*/tests`. Commit: see `git log --grep "migration 0.4"`.
 
