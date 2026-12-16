@@ -11,6 +11,14 @@ package = false
 [tool.uv.workspace]
 members = ["packages/*"]
 
+[tool.pytest.ini_options]
+testpaths = ["tests", "packages"]
+norecursedirs = ["reference", ".*", "*.egg-info", "build", "dist", "node_modules", "__pycache__"]
+
+[tool.ruff]
+# reference/ is already skipped via .gitignore; notebooks/ is excluded until task 3.4 rewrites it.
+extend-exclude = ["notebooks"]
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",

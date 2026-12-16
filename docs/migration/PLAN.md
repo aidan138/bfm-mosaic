@@ -46,7 +46,7 @@ Tests that need a GPU are marked `gpu`, tests that need raw data `data`. They sk
 
 ## Phase 0: Setup
 
-- [ ] 0.1 Add `reference/` to `.gitignore`; clone both forks into `reference/` at the commits above, then make them read-only with `chmod -R a-w reference/`.
+- [x] 0.1 Add `reference/` to `.gitignore`; clone both forks into `reference/` at the commits above, then make them read-only with `chmod -R a-w reference/`.
 - [ ] 0.2 Confirm the house style in `.claude/rules/style.md` with the user (ASK, see the open questions in that file).
 - [ ] 0.3 Check that bfm-model's runtime dependencies resolve on Python 3.13 with uv (dry run in a scratch branch; do not add them yet). If they don't, ASK: drop to 3.12 or pin differently.
 - [ ] 0.4 Add pytest markers `gpu` and `data`, and a `tests/conftest.py` that reads `$BFM_GOLDEN_DIR` and `$BIOCUBE_ROOT` and skips with a message.

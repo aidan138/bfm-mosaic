@@ -219,6 +219,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# read-only clones of the bfm-data / bfm-model forks (migration task 0.1)
+reference/
+
 # local setup (personal Claude Code files; the shared ones are tracked)
 .claude/settings.local.json
 CLAUDE.local.md
