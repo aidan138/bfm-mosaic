@@ -13,7 +13,7 @@ Rationale: Biocube project doc `claude/repo_strategy.md` (2026-12-15).
 | Read-only clones for Claude | `reference/bfm-data`, `reference/bfm-model` (gitignored, never edited) |
 | Checkpoint | HF `BioDT/bfm-pretrained`, file `bfm-pretrained-small.safetensors` |
 | Config that matches the checkpoint | `train_config.yaml` + overrides `model.embed_dim=256 model.depth=3 model.swin_backbone_size=medium model.num_heads=16` (notebook cell 36) |
-| Known checkpoint mismatch | 14 missing keys `encoder._latent_parameter_list.N` (safetensors drops shared aliases). Nothing else may differ. |
+| Known checkpoint mismatch | 14 missing keys: 11 `encoder._latent_parameter_list.0`-`10` (safetensors drops shared aliases) and 3 `backbone.encoder_layers.0.downsample.identity_norm.{weight,bias}`, `backbone.encoder_layers.0.downsample.identity_expansion.weight` (PatchMerging3D fallback added upstream in `f695458` after the checkpoint was saved; runs only when H or W <= 1, so unused at 160x280). Nothing else may differ. Corrected in 1.2 with user approval (see STATUS.md). |
 | Inference behaviour to preserve | bf16 autocast; NaN zero-fill on all groups (known_issues #6); red-list bug #2 left unfixed |
 | Golden fixtures | Outside git, in `$BFM_GOLDEN_DIR`. Only `tests/golden/manifest.json` (file names + sha256) is committed. |
 
@@ -37,7 +37,7 @@ bfm-mosaic/
 
 Every task ends at a gate. A task is done only when its gate passes and the result is written in STATUS.md.
 
-- **G-keys** (cheap, CPU): build the model with the checkpoint config and compare its `state_dict` keys and shapes to the checkpoint. Strict: the only allowed difference is the 14 known alias keys.
+- **G-keys** (cheap, CPU): build the model with the checkpoint config and compare its `state_dict` keys and shapes to the checkpoint. Strict: the only allowed difference is the 14 known missing keys (see Fixed reference points).
 - **G-model** (GPU, Colab): predictions on the golden batches match the golden predictions (`torch.allclose`, NaN-equal, tolerance agreed in Phase 1).
 - **G-batch** (CPU, needs raw BioCube data): batches built by the new code equal the golden batches tensor by tensor, NaN-equal.
 - **G-lint**: `uv run ruff check` and `uv run pytest -m "not gpu and not data"` pass.

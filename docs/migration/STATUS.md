@@ -6,7 +6,7 @@ Claude updates this file at the end of every task. It is how a new session knows
 
 - Phase: 1 (still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
 - Next task: 1.2 (USER runs `scripts/make_golden_fixtures.py` in Colab; Claude gives one cell)
-- Waiting on user: no
+- Waiting on user: yes (1.2: run the Colab cell for `scripts/make_golden_fixtures.py`, report the output, copy `manifest.json` to `tests/golden/`)
 
 ## Decisions log
 
@@ -34,6 +34,7 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-15 | 1.1 | Fork's `trainer.predict` path zero-fills only land/agriculture/forest/vegetation, but CLAUDE.md says all groups. Which for golden predictions? | All groups: wrap the fork's collate with `nan_to_num` on every field except `batch_metadata` (notebook cell 44). |
 | 2026-12-15 | 1.1 | Prediction file format? | Plain nested dicts/lists/tensors via `torch.save`, loadable with `weights_only=True` and without the fork (namedtuples become dicts with the same field names). |
 | 2026-12-15 | 1.1 | Save the second determinism run? | Yes, `predictions_run2.pt` next to `predictions.pt`; diff stats also in the manifest. |
+| 2026-12-16 | 1.2 | First Colab run: missing keys are 11 `encoder._latent_parameter_list.N` + 3 `backbone.encoder_layers.0.downsample.identity_*` (upstream `f695458`), not 14 latent keys. What now? | Correct PLAN.md and CLAUDE.md to that exact set; the script checks the exact set and hooks `identity_norm`/`identity_expansion`, exiting if they are called during prediction. |
 
 ## Gate results
 

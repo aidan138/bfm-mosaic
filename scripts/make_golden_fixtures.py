@@ -33,7 +33,6 @@ import datetime as dt
 import hashlib
 import json
 import platform
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -61,8 +60,18 @@ CONFIG_OVERRIDES = [
     "training.devices=[0]",
 ]
 STATS_FILE = "batch_statistics/monthly_batches_stats_splitted_channels.json"
-ALIAS_KEY = re.compile(r"^encoder\._latent_parameter_list\.\d+$")
-N_ALIAS_KEYS = 14
+# The only keys the checkpoint may lack (PLAN.md): 11 latent aliases that
+# safetensors drops, and 3 PatchMerging3D identity weights added upstream in
+# f695458 after the checkpoint was saved (used only when H or W <= 1).
+EXPECTED_MISSING = frozenset(
+    [f"encoder._latent_parameter_list.{i}" for i in range(11)]
+    + [
+        "backbone.encoder_layers.0.downsample.identity_norm.weight",
+        "backbone.encoder_layers.0.downsample.identity_norm.bias",
+        "backbone.encoder_layers.0.downsample.identity_expansion.weight",
+    ]
+)
+UNTRAINED_MODULES = ("identity_norm", "identity_expansion")
 NAN_CHECK_GROUPS = ("land_variables", "agriculture_variables", "forest_variables")
 DEFAULT_START = "2020-01-01"
 DEFAULT_END = "2020-05-01"
@@ -413,11 +422,18 @@ def main() -> None:
 
     model = setup_bfm_model(cfg, mode="test")
     missing, unexpected = model.load_state_dict(load_file(ckpt_path), strict=False)
-    bad_missing = [k for k in missing if not ALIAS_KEY.match(k)]
-    if bad_missing or unexpected or len(missing) != N_ALIAS_KEYS:
+    if set(missing) != EXPECTED_MISSING or unexpected:
         sys.exit(
             f"Checkpoint mismatch. missing={list(missing)} unexpected={list(unexpected)}"
         )
+    # The identity_* weights are not in the checkpoint (random init). Record any
+    # call to them so the run fails if they would affect the predictions.
+    untrained_calls: list[str] = []
+    for name, module in model.named_modules():
+        if name.rsplit(".", 1)[-1] in UNTRAINED_MODULES:
+            module.register_forward_pre_hook(
+                lambda _m, _i, name=name: untrained_calls.append(name)
+            )
     model.eval()
     model.to("cuda")
 
@@ -440,6 +456,8 @@ def main() -> None:
     for i in (1, 2):
         print(f"Prediction run {i} ...")
         runs.append(to_plain(trainer.predict(model=model, dataloaders=loader)))
+    if untrained_calls:
+        sys.exit(f"Untrained modules were called: {sorted(set(untrained_calls))}")
     torch.save(runs[0], out / "predictions.pt")
     torch.save(runs[1], out / "predictions_run2.pt")
     determinism = compare_runs(runs[0], runs[1])
@@ -462,6 +480,7 @@ def main() -> None:
             "file": CHECKPOINT_FILE,
             "sha256": sha256(ckpt_path),
             "missing_keys": sorted(missing),
+            "untrained_modules_called": False,
         },
         "config_overrides": CONFIG_OVERRIDES,
         "build_batches_args": build_args,

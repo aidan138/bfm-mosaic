@@ -35,7 +35,7 @@ If a gate needs a GPU or the raw BioCube data, give me **one** script or cell to
 
 ## Things that must stay true
 
-- Released checkpoint: HF `BioDT/bfm-pretrained`, `bfm-pretrained-small.safetensors`, loaded with the config overrides in PLAN.md. Only the 14 `encoder._latent_parameter_list.N` keys may be missing.
+- Released checkpoint: HF `BioDT/bfm-pretrained`, `bfm-pretrained-small.safetensors`, loaded with the config overrides in PLAN.md. Only these 14 keys may be missing: `encoder._latent_parameter_list.0`-`10` (safetensors drops shared aliases) and `backbone.encoder_layers.0.downsample.identity_norm.{weight,bias}`, `...identity_expansion.weight` (added upstream in `f695458` after the checkpoint; used only when H or W <= 1).
 - Inference uses bf16 autocast and zero-fills NaNs in every variable group.
 - Do not fix the red-list encoder bug (encoder feeds `forest_variables` into the red-list embedding). It is part of the released model's behaviour.
 
