@@ -4,8 +4,8 @@ Claude updates this file at the end of every task. It is how a new session knows
 
 ## Current
 
-- Phase: 0
-- Next task: 0.4
+- Phase: 1 (Phase 0 tasks done; USER step: tag `migration-reference` on both forks and push the tags)
+- Next task: 1.1
 - Waiting on user: no
 
 ## Decisions log
@@ -26,6 +26,10 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-15 | 0.3 | Where to do the dry run? | Throwaway uv project in the session scratchpad (copy of root workspace + atlas), not a git branch. |
 | 2026-12-15 | 0.3 | Which deps to check? | All 17 poetry main deps of bfm-model, fork version floors kept. |
 | 2026-12-15 | 0.3 | How deep? | `uv lock` for linux x86_64 + win_amd64, then `uv sync` on Windows plus an import smoke test. |
+| 2026-12-15 | 0.4 | When do `gpu` / `data` tests skip? | `gpu`: `$BFM_GOLDEN_DIR` unset or no CUDA (torch imported lazily). `data`: `$BIOCUBE_ROOT` or `$BFM_GOLDEN_DIR` unset. |
+| 2026-12-15 | 0.4 | Empty suite makes pytest exit 5. How does G-lint pass? | Self-test `tests/test_conftest.py` with pytest's built-in pytester. |
+| 2026-12-15 | 0.4 | Should the skips cover `packages/*/tests` too? | No: `tests/conftest.py` only, as the plan says. Decide later if a package test needs data. |
+| 2026-12-15 | 0.4 | `--strict-markers`? | Yes, in root pytest `addopts`. |
 
 ## Gate results
 
@@ -34,11 +38,14 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-15 | 0.1 | reference check | pass | local (Windows) | `bfm-data` HEAD `3a42c3c`, `bfm-model` HEAD `e8629b1`; upstream `bf7cac2` / `2aaf9cb` are ancestors; 0 of 270 files writable; `git check-ignore` matches `reference/`; git status clean apart from tracked edits. |
 | 2026-12-15 | 0.1 | G-lint (sanity, phase gate is after 0.4) | ruff pass; pytest collects 0 tests (exit 5) | local (Windows) | No tests exist yet (added in 0.4). Rule set unchanged by the new `[tool.ruff]` table. |
 | 2026-12-15 | 0.2 | ruff check + format --check (sanity; G-lint after 0.4) | pass | local (Windows) | No code changed; 8 files already formatted. |
+| 2026-12-15 | 0.4 | G-lint (Phase 0 gate) | pass | local (Windows) | `ruff check`, `ruff format --check` clean; `pytest -m "not gpu and not data"`: 5 passed. CUDA path of `test_runs_when_env_set` not exercised (CPU torch); it takes the no-CUDA branch. |
 | 2026-12-15 | 0.3 | 3.13 dependency dry run | pass | local (Windows), lock also for linux x86_64 | uv 0.8.2, CPython 3.13.5. 168 packages resolved. All 17 deps + atlas import; `bfm_model.bfm.{model,train_lighting,test_lighting,dataloader_monthly,rollout_finetuning}` import from `reference/`; CPU bf16 autocast works. No GPU/CUDA check (Windows has CPU torch). |
 
 ## Task log
 
 Newest first. One entry per finished task: what changed, commit hash, anything left open.
+
+- **0.4** (2026-12-15): Root `pyproject.toml` pytest table: markers `gpu` and `data`, `addopts = ["--strict-markers", "-p", "pytester"]`. New `tests/conftest.py`: `golden_dir` / `biocube_root` session fixtures (skip if the env var is unset or not a directory) and a collection hook that skips `gpu`/`data` tests with a message naming what is missing and "A skipped gate is not a passed gate." New `tests/test_conftest.py` (5 pytester tests). Open: (a) USER step for Phase 0: tag `migration-reference` on both forks and push (Claude must not push). (b) The hook does not apply to `packages/*/tests`. Commit: see `git log --grep "migration 0.4"`.
 
 - **0.3** (2026-12-15): bfm-model runtime deps resolve and install on Python 3.13, so no need to drop to 3.12 or re-pin. Dry run in a throwaway scratchpad project; nothing added to the repo. Resolved: torch 2.15.0 (atlas floor), torchvision 0.29.2, torchaudio 2.11.1, numpy 2.5.5, lightning 2.6.6, mlflow 3.18.1, hydra-core 1.3.8, omegaconf 2.3.1, fvcore 0.1.5.post20221221 (sdist builds fine), timm 1.0.32, einops 0.8.2, cartopy 0.26.0, plotly 7.2.0, typer 0.29.3, pynvml 13.0.1, psutil 7.2.2, nbformat 5.11.1. Notes for 2.2: (a) `torchaudio` is never imported in `bfm_model/`, so it can probably go (ASK then); (b) `typer` conflicts with the argparse rule but is only fork code; (c) the fork's code is copied against numpy 2.x / torch 2.15, which are newer than the fork was tested on. G-model will show any numeric drift. Open: Colab's CUDA torch build is not tested here; G-model in 2.3 covers it. Commit: see `git log --grep "migration 0.3"`.
 
