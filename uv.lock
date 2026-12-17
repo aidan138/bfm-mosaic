@@ -12,10 +12,10 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "atlas",
     "bfm-mosaic",
     "bioanalyst",
     "biocube",
+    "bioweave",
 ]
 
 [[package]]
@@ -214,17 +214,6 @@ wheels = [
 ]
 
 [[package]]
-name = "atlas"
-version = "0.1.0"
-source = { editable = "packages/atlas" }
-dependencies = [
-    { name = "torch" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "torch", specifier = ">=2.15.0" }]
-
-[[package]]
 name = "attrs"
 version = "26.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -302,7 +291,7 @@ name = "biocube"
 version = "0.1.0"
 source = { editable = "packages/biocube" }
 dependencies = [
-    { name = "atlas" },
+    { name = "bioweave" },
     { name = "dask" },
     { name = "h5netcdf" },
     { name = "h5py" },
@@ -317,7 +306,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "atlas", editable = "packages/atlas" },
+    { name = "bioweave", editable = "packages/bioweave" },
     { name = "dask", specifier = ">=2024.9.0" },
     { name = "h5netcdf", specifier = ">=1.6.1,<2.0.0" },
     { name = "h5py", specifier = ">=3.12.1" },
@@ -329,6 +318,17 @@ requires-dist = [
     { name = "tqdm" },
     { name = "xarray", specifier = ">=2024.7.0" },
 ]
+
+[[package]]
+name = "bioweave"
+version = "0.1.0"
+source = { editable = "packages/bioweave" }
+dependencies = [
+    { name = "torch" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "torch", specifier = ">=2.15.0" }]
 
 [[package]]
 name = "blinker"

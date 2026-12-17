@@ -9,7 +9,7 @@ requires-python = ">=3.13"
 # dask is needed by xarray's chunks={} and open_mfdataset. h5py: h5netcdf >=1.8 no
 # longer requires it, but it is the backend that reads the NetCDFs (fork lock: 3.12.1).
 dependencies = [
-    "atlas",
+    "bioweave",
     "dask>=2024.9.0",
     "h5netcdf>=1.6.1,<2.0.0",
     "h5py>=3.12.1",
@@ -26,7 +26,7 @@ dependencies = [
 biocube = "biocube.cli:main"
 
 [tool.uv.sources]
-atlas = { workspace = true }
+bioweave = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.8.2,<0.9.0"]

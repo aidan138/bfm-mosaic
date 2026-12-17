@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 import pyarrow.parquet as pq
 import xarray as xr
-from atlas.registry import Registry
+from bioweave.registry import Registry
 from omegaconf import DictConfig
 
 logger = logging.getLogger(__name__)

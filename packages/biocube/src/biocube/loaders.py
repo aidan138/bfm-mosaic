@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import xarray as xr
-from atlas.registry import Registry
+from bioweave.registry import Registry
 from omegaconf import DictConfig
 
 from biocube.config import grid_lat, grid_lon

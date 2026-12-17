@@ -23,7 +23,7 @@ Rationale: Biocube project doc `claude/repo_strategy.md` (2026-12-15).
 ```
 bfm-mosaic/
   packages/
-    atlas/        shared utilities (registry already exists)
+    bioweave/     shared utilities (registry already exists)
     bioanalyst/   model: copied from bfm-model, restyled only in Phase 5
     biocube/      data: batch building + ingestion, rewritten in house style
   tests/
