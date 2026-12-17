@@ -23,10 +23,10 @@ markers = [
 ]
 
 [tool.ruff]
-# reference/ is already skipped via .gitignore; notebooks/ is excluded until task 3.4 rewrites it.
+# reference/ is already skipped via .gitignore.
 # packages/bioanalyst/src/bioanalyst is the fork's code copied unchanged (task 2.1); it is
 # linted again when Phase 5 restyles it.
-extend-exclude = ["notebooks", "packages/bioanalyst/src/bioanalyst"]
+extend-exclude = ["packages/bioanalyst/src/bioanalyst"]
 
 [dependency-groups]
 dev = [

@@ -5,8 +5,8 @@ Claude updates this file at the end of every task. It is how a new session knows
 ## Current
 
 - Phase: 3 (Phases 1-2 done; still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
-- Next task: 3.4 (switch the notebook and the bioanalyst dataloader tests to the biocube batch builder)
-- Waiting on user: no
+- Next task: 3.4 (committed; USER runs the notebook on Colab)
+- Waiting on user: yes (push `migration`, run `notebooks/biocube_bioanalyst_recreation.ipynb` on Colab, report the result)
 
 ## Decisions log
 
@@ -68,6 +68,11 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 3.3 | Commits for a gate that needs a push? | Same exception as 2.3: commit the test now, then `migration 3.3: record G-batch result`. |
 | 2026-12-17 | 3.3 | Golden `catalog_report.parquet` on Drive did not match the committed manifest. Fix? | User replaced `tests/golden/manifest.json` with the Drive folder's own manifest (commit `54e744f`). Only content changes: `created_utc` 2026-12-16T20:15:28 -> 2026-12-17T04:00:27, catalog sha256 `7795de4d..` -> `99c1e7d9..`, Python 3.12.13 -> 3.12.16 (plus 2-space indent). The batch, prediction, checkpoint and other sha256 are unchanged. So the Drive folder comes from a second run of the fixture script that rewrote every file; only the catalog bytes differ (rglob row order). |
 | 2026-12-17 | 3.3 | Catalog rows match but ERA5 file order differs (filesystem rglob order varies between VMs). How to check the catalog? | Same rows as golden (sorted by path), and files in the same `planned_slot` keep the golden order (that order sets variable order in a batch). Overall order is only logged. |
+| 2026-12-17 | 3.4 | 'bioanalyst dataloader tests' do not exist (no `packages/bioanalyst/tests`; no fork test reads bfm_data batches). What instead? | New cross-package test `tests/test_biocube_to_bioanalyst.py` (CPU, fast suite): synthetic BioCube -> biocube batches -> `get_val_dataloader` with the checkpoint config. |
+| 2026-12-17 | 3.4 | How far does the notebook change? | Switch installs, batch cells and imports to bfm-mosaic packages; drop `notebooks` from ruff `extend-exclude` and fix lint. Analysis cells unchanged apart from lint. |
+| 2026-12-17 | 3.4 | Notebook outputs? | Clear all outputs. |
+| 2026-12-17 | 3.4 | Gate for 3.4? | G-lint locally, then the user runs the notebook on Colab (Run all); 3.4 ticked after that. |
+| 2026-12-17 | 3.4 | Commits (Colab run needs a push)? | Same as 2.3/3.3: commit now, then `migration 3.4: record notebook run`. |
 
 ## Design notes
 
@@ -99,6 +104,7 @@ Risks: workspace resolves pandas 3 / numpy 2.5 (fork ran pandas 2 on Colab); str
 
 | Date | Task | Gate | Result | Where run | Notes |
 |---|---|---|---|---|---|
+| 2026-12-17 | 3.4 | G-lint (now incl. the notebook) | pass; Colab notebook run pending (USER) | local (Windows, CPU) | `ruff check`, `ruff format --check` clean on 27 files incl. the notebook; `pytest -m "not gpu and not data"`: 24 passed, 3 deselected (exit 0). New `test_biocube_to_bioanalyst.py` passes: Batch fields, key order, float32, (1, 2, 160, 280) / atmospheric (1, 2, 2, 160, 280), timestamps, NaNs zero-filled only in land/agriculture/forest/vegetation. |
 | 2026-12-17 | 3.3 | G-batch (attempt 3) + G-lint | pass | Colab (`/content/BioCube`, golden `MyDrive/bfm-golden-2026-12-15`), at `b57e7c9` | User reported `2 passed` (`test_catalog_matches_golden`, `test_batches_match_golden`); full log not pasted. Batch comparison is the same as attempt 2 (bitwise, NaN-equal, key order; attempt 2 showed max abs diff 0 on all 4 batches). G-lint clean locally (fast suite 23 passed). |
 | 2026-12-17 | 3.3 | G-batch (attempt 2) | batches pass; catalog fail (order only) | Colab, at `54e744f` | Golden sha256 check passed with the replaced manifest. `test_batches_match_golden` passed: 4 batches, 548 leaves each, max abs diff 0, 0 failures (golden NaNs 8786/7591/6262/5336); build 6m35s. `test_catalog_matches_golden` failed: same 11 rows, but ERA5 row order differed (new: pressure, climate-0, climate-1, single, edaphic-1, edaphic-0; golden: pressure, single, edaphic-1, edaphic-0, climate-0, climate-1). Order within each slot is the same. The test was then changed to the per-slot order rule (Decisions); rerun pending. Local harness after the change: clean 2 passed; reversed catalog passes; a swap inside one slot is caught. G-lint clean, fast suite 23 passed. |
 | 2026-12-16 | 3.3 | G-batch (attempt 1) | not run: golden check failed | Colab, at `be24f4c` | Both tests errored in setup: `catalog_report.parquet` in `MyDrive/bfm-golden-2026-12-15` does not match the manifest sha256; the 4 golden batches and `build_batches_args.json` match. No comparison ran. Cause unknown (asked the user). |
