@@ -6,7 +6,7 @@ Claude updates this file at the end of every task. It is how a new session knows
 
 - Phase: 3 (Phases 1-2 done; still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
 - Next task: 3.3 (G-batch written and committed; USER runs it on Colab)
-- Waiting on user: yes (push branch `migration`, run the G-batch Colab cell from task 3.3, report the output)
+- Waiting on user: yes (decide how to handle the golden `catalog_report.parquet` sha256 mismatch, then rerun G-batch)
 
 ## Decisions log
 
@@ -97,6 +97,7 @@ Risks: workspace resolves pandas 3 / numpy 2.5 (fork ran pandas 2 on Colab); str
 
 | Date | Task | Gate | Result | Where run | Notes |
 |---|---|---|---|---|---|
+| 2026-12-16 | 3.3 | G-batch (attempt 1) | not run: golden check failed | Colab, at `be24f4c` | Both tests errored in setup: `catalog_report.parquet` in `MyDrive/bfm-golden-2026-12-15` does not match the manifest sha256; the 4 golden batches and `build_batches_args.json` match. No comparison ran. Cause unknown (asked the user). |
 | 2026-12-16 | 3.3 | G-lint + G-batch harness check (synthetic data) | pass; G-batch itself pending (USER, Colab) | local (Windows, CPU) | `ruff check`, `ruff format --check` clean; fast suite 23 passed, 3 deselected (exit 0). `test_batch.py` skips locally (no `$BIOCUBE_ROOT`/`$BFM_GOLDEN_DIR`). Scratchpad harness: synthetic BioCube as fake golden set + patched manifest: 2 passed; after perturbing the golden set (catalog rows reversed, species key order reversed, one forest value +1e-3, sha256 re-recorded) both tests fail with an 'order only' catalog message, a key-order message and 'not bitwise equal'. |
 | 2026-12-16 | 3.2 | G-lint + biocube tests (incl. fork equivalence on synthetic data) | pass | local (Windows, CPU) | `ruff check`, `ruff format --check` clean; `pytest -m "not gpu and not data"`: 23 passed, 1 deselected (exit 0); 15 of them in `packages/biocube`. Fork equivalence: catalog `assert_frame_equal` and both batches identical (keys order, dtype, shape, NaN-equal values) vs fork `build_report`/`build_batches` on a synthetic tree (3 ERA5 files incl. pressure levels, `valid_time`, 0..360 lon and a duplicate month slice; forest/land/NDVI-monthly/red-list/combined-agriculture CSVs with jitter, duplicates, out-of-bounds points, NaNs; species parquet with bad timestamps). Negative check (scratchpad): overrides on edaphic filter, `fill_nan`, species list each make it fail. Env: torch 2.15.0+cpu, pandas 3.1.2, numpy 2.5.5, xarray 2026.12.0, h5netcdf 1.9.0, h5py 3.16.0, dask 2026.11.0. Not G-batch (real data, 3.3). |
 | 2026-12-16 | 3.1 | design approval + G-lint (sanity) | pass | local (Windows) | Design note approved (4 decisions). No code changed. `ruff check`, `ruff format --check` clean; pytest 8 passed, 1 deselected (exit 0). |

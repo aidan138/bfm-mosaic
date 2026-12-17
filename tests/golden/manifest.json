@@ -1,99 +1,99 @@
 {
-    "batch_files": [
-        "batch_2020-01-01_to_2020-02-01.pt",
-        "batch_2020-02-01_to_2020-03-01.pt",
-        "batch_2020-03-01_to_2020-04-01.pt",
-        "batch_2020-04-01_to_2020-05-01.pt"
+  "batch_files": [
+    "batch_2020-01-01_to_2020-02-01.pt",
+    "batch_2020-02-01_to_2020-03-01.pt",
+    "batch_2020-03-01_to_2020-04-01.pt",
+    "batch_2020-04-01_to_2020-05-01.pt"
+  ],
+  "build_batches_args": {
+    "biocube_root": "/content/BioCube",
+    "end": "2020-05-01",
+    "fill_nan": false,
+    "max_batches": null,
+    "start": "2020-01-01"
+  },
+  "checkpoint": {
+    "file": "bfm-pretrained-small.safetensors",
+    "missing_keys": [
+      "backbone.encoder_layers.0.downsample.identity_expansion.weight",
+      "backbone.encoder_layers.0.downsample.identity_norm.bias",
+      "backbone.encoder_layers.0.downsample.identity_norm.weight",
+      "encoder._latent_parameter_list.0",
+      "encoder._latent_parameter_list.1",
+      "encoder._latent_parameter_list.10",
+      "encoder._latent_parameter_list.2",
+      "encoder._latent_parameter_list.3",
+      "encoder._latent_parameter_list.4",
+      "encoder._latent_parameter_list.5",
+      "encoder._latent_parameter_list.6",
+      "encoder._latent_parameter_list.7",
+      "encoder._latent_parameter_list.8",
+      "encoder._latent_parameter_list.9"
     ],
-    "build_batches_args": {
-        "biocube_root": "/content/BioCube",
-        "end": "2020-05-01",
-        "fill_nan": false,
-        "max_batches": null,
-        "start": "2020-01-01"
+    "repo": "BioDT/bfm-pretrained",
+    "sha256": "bd1444b0ee21bf1b2d531137d41968574da8da06be7ff8701c6a6f2c16de31e1",
+    "untrained_modules_called": false
+  },
+  "config_overrides": [
+    "model.embed_dim=256",
+    "model.depth=3",
+    "model.swin_backbone_size=medium",
+    "model.num_heads=16",
+    "training.devices=[0]"
+  ],
+  "created_utc": "2026-12-17T04:00:27+00:00",
+  "determinism": {
+    "bitwise_equal": true,
+    "max_abs_diff": 0.0,
+    "max_rel_diff": 0.0,
+    "n_tensors": 429,
+    "nan_mask_mismatches": 0,
+    "same_structure": true
+  },
+  "files": {
+    "batches/batch_2020-01-01_to_2020-02-01.pt": "adb515c5b2f9fa6097ecffca054372de3f8feca81057d26ec63a1cb1ec433f22",
+    "batches/batch_2020-02-01_to_2020-03-01.pt": "7aa83d77d7bddaf444c7c3cc21de5a8884d0d2e191dd9164bbfd4fa9ede0bf90",
+    "batches/batch_2020-03-01_to_2020-04-01.pt": "6bbab903aaca4fd97b5f6049eac2a15ad5beb8971e747852b8303f3f6c308002",
+    "batches/batch_2020-04-01_to_2020-05-01.pt": "7c17d6fdd292a3a3cd1eeb4c8e1953dc3cfc9cf56b4f14b96a8fac99f7b79809",
+    "build_batches_args.json": "43ba6f0e14bd07c83bcb23fc70825c8148eb21319c7ad1362512eff4c7288f73",
+    "catalog_report.parquet": "99c1e7d9233df1d7cbf776f646f6499154a6fec1b61dea78e059260431c8a739",
+    "checkpoint_keys.json": "0a6fb0408431a1d4e75dedd13f0dabe411efcf45e3f487626ca31a8bd64293bf",
+    "nan_report.json": "97606993b05ee541636067e83259e920acbed35b0fd6f7881011b89141328f9e",
+    "predictions.pt": "9806a853385798eafc97077398f04c0d5ec8b007c2f3cabcbef6eb8ba21b63ec",
+    "predictions_run2.pt": "3131b9445fc6e43c1de1964b59c0bed1f759123fe8c055a01572a6e5de56a5cf"
+  },
+  "forks": {
+    "bfm-data": {
+      "commit": "3a42c3c",
+      "fork": "aidan138/bfm-data",
+      "head": "3a42c3c155eb80fc853a4e230ba1e4f0fd0a6188",
+      "upstream": "bf7cac2"
     },
-    "checkpoint": {
-        "file": "bfm-pretrained-small.safetensors",
-        "missing_keys": [
-            "backbone.encoder_layers.0.downsample.identity_expansion.weight",
-            "backbone.encoder_layers.0.downsample.identity_norm.bias",
-            "backbone.encoder_layers.0.downsample.identity_norm.weight",
-            "encoder._latent_parameter_list.0",
-            "encoder._latent_parameter_list.1",
-            "encoder._latent_parameter_list.10",
-            "encoder._latent_parameter_list.2",
-            "encoder._latent_parameter_list.3",
-            "encoder._latent_parameter_list.4",
-            "encoder._latent_parameter_list.5",
-            "encoder._latent_parameter_list.6",
-            "encoder._latent_parameter_list.7",
-            "encoder._latent_parameter_list.8",
-            "encoder._latent_parameter_list.9"
-        ],
-        "repo": "BioDT/bfm-pretrained",
-        "sha256": "bd1444b0ee21bf1b2d531137d41968574da8da06be7ff8701c6a6f2c16de31e1",
-        "untrained_modules_called": false
-    },
-    "config_overrides": [
-        "model.embed_dim=256",
-        "model.depth=3",
-        "model.swin_backbone_size=medium",
-        "model.num_heads=16",
-        "training.devices=[0]"
-    ],
-    "created_utc": "2026-12-16T20:15:28+00:00",
-    "determinism": {
-        "bitwise_equal": true,
-        "max_abs_diff": 0.0,
-        "max_rel_diff": 0.0,
-        "n_tensors": 429,
-        "nan_mask_mismatches": 0,
-        "same_structure": true
-    },
-    "files": {
-        "batches/batch_2020-01-01_to_2020-02-01.pt": "adb515c5b2f9fa6097ecffca054372de3f8feca81057d26ec63a1cb1ec433f22",
-        "batches/batch_2020-02-01_to_2020-03-01.pt": "7aa83d77d7bddaf444c7c3cc21de5a8884d0d2e191dd9164bbfd4fa9ede0bf90",
-        "batches/batch_2020-03-01_to_2020-04-01.pt": "6bbab903aaca4fd97b5f6049eac2a15ad5beb8971e747852b8303f3f6c308002",
-        "batches/batch_2020-04-01_to_2020-05-01.pt": "7c17d6fdd292a3a3cd1eeb4c8e1953dc3cfc9cf56b4f14b96a8fac99f7b79809",
-        "build_batches_args.json": "43ba6f0e14bd07c83bcb23fc70825c8148eb21319c7ad1362512eff4c7288f73",
-        "catalog_report.parquet": "7795de4dc94d9eefb6d5a07719ae3de1b46a838ebcc1a1777dae8fc4bd80a144",
-        "checkpoint_keys.json": "0a6fb0408431a1d4e75dedd13f0dabe411efcf45e3f487626ca31a8bd64293bf",
-        "nan_report.json": "97606993b05ee541636067e83259e920acbed35b0fd6f7881011b89141328f9e",
-        "predictions.pt": "9806a853385798eafc97077398f04c0d5ec8b007c2f3cabcbef6eb8ba21b63ec",
-        "predictions_run2.pt": "3131b9445fc6e43c1de1964b59c0bed1f759123fe8c055a01572a6e5de56a5cf"
-    },
-    "forks": {
-        "bfm-data": {
-            "commit": "3a42c3c",
-            "fork": "aidan138/bfm-data",
-            "head": "3a42c3c155eb80fc853a4e230ba1e4f0fd0a6188",
-            "upstream": "bf7cac2"
-        },
-        "bfm-model": {
-            "commit": "e8629b1",
-            "fork": "aidan138/bfm-model",
-            "head": "e8629b1f826517c9b0216b3220b95198402c6389",
-            "upstream": "2aaf9cb"
-        }
-    },
-    "gpu": "NVIDIA L4",
-    "inference": {
-        "n_samples": 3,
-        "nan_fill": "zero, every variable group (notebook cell 44)",
-        "precision": "bf16-mixed"
-    },
-    "nan_files_land_agri_forest": [
-        "batch_2020-01-01_to_2020-02-01.pt",
-        "batch_2020-02-01_to_2020-03-01.pt",
-        "batch_2020-03-01_to_2020-04-01.pt",
-        "batch_2020-04-01_to_2020-05-01.pt"
-    ],
-    "versions": {
-        "cuda": "12.8",
-        "cudnn": 91900,
-        "lightning": "2.6.6",
-        "numpy": "2.0.2",
-        "python": "3.12.13",
-        "torch": "2.11.0+cu128"
+    "bfm-model": {
+      "commit": "e8629b1",
+      "fork": "aidan138/bfm-model",
+      "head": "e8629b1f826517c9b0216b3220b95198402c6389",
+      "upstream": "2aaf9cb"
     }
+  },
+  "gpu": "NVIDIA L4",
+  "inference": {
+    "n_samples": 3,
+    "nan_fill": "zero, every variable group (notebook cell 44)",
+    "precision": "bf16-mixed"
+  },
+  "nan_files_land_agri_forest": [
+    "batch_2020-01-01_to_2020-02-01.pt",
+    "batch_2020-02-01_to_2020-03-01.pt",
+    "batch_2020-03-01_to_2020-04-01.pt",
+    "batch_2020-04-01_to_2020-05-01.pt"
+  ],
+  "versions": {
+    "cuda": "12.8",
+    "cudnn": 91900,
+    "lightning": "2.6.6",
+    "numpy": "2.0.2",
+    "python": "3.12.16",
+    "torch": "2.11.0+cu128"
+  }
 }
