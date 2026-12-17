@@ -5,8 +5,8 @@ Claude updates this file at the end of every task. It is how a new session knows
 ## Current
 
 - Phase: 3 (Phases 1-2 done; still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
-- Next task: 3.3 (G-batch test against the golden batches + catalog)
-- Waiting on user: no
+- Next task: 3.3 (G-batch written and committed; USER runs it on Colab)
+- Waiting on user: yes (push branch `migration`, run the G-batch Colab cell from task 3.3, report the output)
 
 ## Decisions log
 
@@ -62,6 +62,10 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 3.2 | Differential test against the fork on synthetic data? | Committed `packages/biocube/tests/test_fork_equivalence.py`; skips when `reference/bfm-data` is absent. |
 | 2026-12-16 | 3.2 | Attribution for the rewrite? | Copy the fork's MIT `LICENSE.txt` and add a `NOTICE` (upstream/fork commits, rewritten files). |
 | 2026-12-16 | 3.2 | h5netcdf 1.9 no longer pulls in h5py (NetCDF read fails). Fix? | Add `h5py>=3.12.1` (fork lock version) as a biocube runtime dep. |
+| 2026-12-16 | 3.3 | G-batch plan (`tests/golden/test_batch.py`, marker `data`, sha256 check, bitwise NaN-equal, helper in `tests/golden/_helpers.py`)? | Approved. |
+| 2026-12-16 | 3.3 | Catalog row order comes from filesystem `rglob` order. How strict? | Strict: catalog in exact order and batches from our own scan; on a catalog mismatch the message says whether only the order differs. |
+| 2026-12-16 | 3.3 | Where does G-batch run? | Colab, CPU is enough; BioCube at `/content/BioCube`, golden on Drive. |
+| 2026-12-16 | 3.3 | Commits for a gate that needs a push? | Same exception as 2.3: commit the test now, then `migration 3.3: record G-batch result`. |
 
 ## Design notes
 
@@ -93,6 +97,7 @@ Risks: workspace resolves pandas 3 / numpy 2.5 (fork ran pandas 2 on Colab); str
 
 | Date | Task | Gate | Result | Where run | Notes |
 |---|---|---|---|---|---|
+| 2026-12-16 | 3.3 | G-lint + G-batch harness check (synthetic data) | pass; G-batch itself pending (USER, Colab) | local (Windows, CPU) | `ruff check`, `ruff format --check` clean; fast suite 23 passed, 3 deselected (exit 0). `test_batch.py` skips locally (no `$BIOCUBE_ROOT`/`$BFM_GOLDEN_DIR`). Scratchpad harness: synthetic BioCube as fake golden set + patched manifest: 2 passed; after perturbing the golden set (catalog rows reversed, species key order reversed, one forest value +1e-3, sha256 re-recorded) both tests fail with an 'order only' catalog message, a key-order message and 'not bitwise equal'. |
 | 2026-12-16 | 3.2 | G-lint + biocube tests (incl. fork equivalence on synthetic data) | pass | local (Windows, CPU) | `ruff check`, `ruff format --check` clean; `pytest -m "not gpu and not data"`: 23 passed, 1 deselected (exit 0); 15 of them in `packages/biocube`. Fork equivalence: catalog `assert_frame_equal` and both batches identical (keys order, dtype, shape, NaN-equal values) vs fork `build_report`/`build_batches` on a synthetic tree (3 ERA5 files incl. pressure levels, `valid_time`, 0..360 lon and a duplicate month slice; forest/land/NDVI-monthly/red-list/combined-agriculture CSVs with jitter, duplicates, out-of-bounds points, NaNs; species parquet with bad timestamps). Negative check (scratchpad): overrides on edaphic filter, `fill_nan`, species list each make it fail. Env: torch 2.15.0+cpu, pandas 3.1.2, numpy 2.5.5, xarray 2026.12.0, h5netcdf 1.9.0, h5py 3.16.0, dask 2026.11.0. Not G-batch (real data, 3.3). |
 | 2026-12-16 | 3.1 | design approval + G-lint (sanity) | pass | local (Windows) | Design note approved (4 decisions). No code changed. `ruff check`, `ruff format --check` clean; pytest 8 passed, 1 deselected (exit 0). |
 | 2026-12-15 | 0.1 | reference check | pass | local (Windows) | `bfm-data` HEAD `3a42c3c`, `bfm-model` HEAD `e8629b1`; upstream `bf7cac2` / `2aaf9cb` are ancestors; 0 of 270 files writable; `git check-ignore` matches `reference/`; git status clean apart from tracked edits. |

@@ -222,3 +222,51 @@ def compare(actual: Any, golden: Any, tier: int) -> Comparison:
                 result.max_abs_diff = max(result.max_abs_diff, float(diff.max()))
                 result.max_rel_diff = max(result.max_rel_diff, float(rel.max()))
     return result
+
+
+def key_order_diffs(actual: Any, golden: Any, prefix: str = "") -> list[str]:
+    """List the dicts whose key order differs (the batch contract fixes it).
+
+    Missing keys and values are left to `compare`; this only checks order.
+    """
+    if not (isinstance(actual, dict) and isinstance(golden, dict)):
+        return []
+    out = []
+    if list(actual) != list(golden):
+        out.append(f"{prefix or '<root>'}: key order {list(actual)} != {list(golden)}")
+    for k in actual.keys() & golden.keys():
+        out.extend(key_order_diffs(actual[k], golden[k], f"{prefix}/{k}"))
+    return sorted(out)
+
+
+def _plain_cell(value: Any) -> Any:
+    """Make a catalog cell comparable: arrays to lists, NaN/NA to None."""
+    if hasattr(value, "tolist") and not isinstance(value, str):
+        value = value.tolist()
+    if isinstance(value, list):
+        return [_plain_cell(v) for v in value]
+    if value is None:
+        return None
+    try:
+        import pandas as pd
+
+        if pd.isna(value):
+            return None
+    except (TypeError, ValueError):
+        pass
+    return value
+
+
+def catalog_records(report: Any, root: str | Path) -> list[dict[str, Any]]:
+    """Return a catalog report as plain row dicts with ``path`` relative to ``root``.
+
+    Dtypes are ignored on purpose: the golden parquet was written by another
+    pandas version, so only the values are compared.
+    """
+    root = Path(root)
+    rows = []
+    for rec in report.to_dict(orient="records"):
+        row = {k: _plain_cell(v) for k, v in rec.items()}
+        row["path"] = Path(row["path"]).relative_to(root).as_posix()
+        rows.append(row)
+    return rows
