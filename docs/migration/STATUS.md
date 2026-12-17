@@ -50,6 +50,8 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 2.3 | Colab has Python 3.12 but bioanalyst requires >=3.13. How to install for G-model? | `pip install --ignore-requires-python` in the Colab cell only; nothing changes in the repo. |
 | 2026-12-16 | 2.3 | Where to declare `safetensors` / `huggingface_hub` (used by tests)? | Root `[dependency-groups] dev`. |
 | 2026-12-16 | 2.3 | G-model needs the code pushed before the gate can pass. Commit rule? | Exception for 2.3: commit the tests now, then a second commit `migration 2.3: record G-model result`. |
+| 2026-12-16 | 2.4 | Final dead-module list? | All 7: `bfm/prediction_viewer.py`, `bfm/rollout_viewer.py`, `bfm/rollouts.py`, `bfm/safetensors.py`, `perceiver_core/flexible_perceiver_io.py`, `perceiver_core/perceiver_original.py`, top-level `utils.py`. One commit each. |
+| 2026-12-16 | 2.4 | Remove `mvit/` (needs model-code edits)? | No: keep until Phase 5. |
 | 2026-12-16 | 2.3 | Golden folder not found at `MyDrive/bfm-golden-2026-12-16`. Where is it? | `MyDrive/bfm-golden-2026-12-15` (user). PLAN.md Fixed reference points and the 1.3 row updated. |
 | 2026-12-16 | 1.3 | Where do the golden fixtures live? | Drive `MyDrive/bfm-golden-2026-12-15` is canonical (corrected 2026-12-16, see 2.3 row); Colab `BFM_GOLDEN_DIR=/content/drive/MyDrive/bfm-golden-2026-12-15`. Never edited; checked against the manifest sha256. |
 
