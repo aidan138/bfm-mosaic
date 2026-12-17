@@ -72,7 +72,7 @@ Tests that need a GPU are marked `gpu`, tests that need raw data `data`. They sk
 - [x] 2.2 `pyproject.toml` with the runtime dependencies actually imported on the train/infer path. ASK before moving plotting deps (cartopy, plotly, matplotlib) to an optional extra.
 - [x] 2.3 Write G-keys and G-model tests.
 - Gate: G-keys, G-lint, then USER runs G-model in Colab.
-- [ ] 2.4 Remove dead modules, one commit each, with G-keys after each. Candidates (no import from the train/infer/finetune path): `prediction_viewer.py`, `rollout_viewer.py`, `rollouts.py`, `safetensors.py`, `perceiver_core/flexible_perceiver_io.py`, `perceiver_core/perceiver_original.py`. ASK once with the final list before deleting. `mvit/` is imported by `model.py` and `model_helpers.py`: removing it changes model code, so ASK separately.
+- [x] 2.4 Remove dead modules, one commit each, with G-keys after each. Candidates (no import from the train/infer/finetune path): `prediction_viewer.py`, `rollout_viewer.py`, `rollouts.py`, `safetensors.py`, `perceiver_core/flexible_perceiver_io.py`, `perceiver_core/perceiver_original.py`. ASK once with the final list before deleting. `mvit/` is imported by `model.py` and `model_helpers.py`: removing it changes model code, so ASK separately.
 - Gate: G-keys after each removal; G-model once at the end of the phase.
 
 ## Phase 3: `packages/biocube` batch path (rewrite in house style)
