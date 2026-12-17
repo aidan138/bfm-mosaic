@@ -5,7 +5,7 @@ Claude updates this file at the end of every task. It is how a new session knows
 ## Current
 
 - Phase: 3 (Phases 1-2 done; still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
-- Next task: 3.1 (read the batch builder, write a design note, ASK before code)
+- Next task: 3.2 (implement `packages/biocube` per the 3.1 design note)
 - Waiting on user: no
 
 ## Decisions log
@@ -54,11 +54,42 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 2.4 | Remove `mvit/` (needs model-code edits)? | No: keep until Phase 5. |
 | 2026-12-16 | 2.3 | Golden folder not found at `MyDrive/bfm-golden-2026-12-16`. Where is it? | `MyDrive/bfm-golden-2026-12-15` (user). PLAN.md Fixed reference points and the 1.3 row updated. |
 | 2026-12-16 | 1.3 | Where do the golden fixtures live? | Drive `MyDrive/bfm-golden-2026-12-15` is canonical (corrected 2026-12-16, see 2.3 row); Colab `BFM_GOLDEN_DIR=/content/drive/MyDrive/bfm-golden-2026-12-15`. Never edited; checked against the manifest sha256. |
+| 2026-12-16 | 3.1 | biocube module layout? | As in the 3.1 design note: `config`, `catalog`, `loaders`, `batches`, `cli`; `atlas.Registry` for scanners and loaders; OmegaConf structured configs, `root` required. |
+| 2026-12-16 | 3.1 | Unused fork helpers, fake `mp.Pool`, `--fill_nan` string flag? | Drop the helpers and the Pool (plain loop); `--fill-nan` becomes `store_true`. |
+| 2026-12-16 | 3.1 | biocube dependencies? | numpy, pandas, pyarrow, xarray, h5netcdf, dask, torch, omegaconf, tqdm (keep the fork's progress bar), atlas. |
+| 2026-12-16 | 3.1 | G-batch scope? | Batches tensor by tensor (NaN-equal) plus `catalog_report.parquet`, compared with `path` made relative to the BioCube root. |
+
+## Design notes
+
+### 3.1 `packages/biocube` batch path (approved 2026-12-16)
+
+Source: fork `scan_biocube.py` (323 lines) + `build_batches_monthly.py` (577 lines). Only `build_report` and `build_batches` are used (golden script, notebook cells 31/33).
+
+Modules in `packages/biocube/src/biocube/`:
+
+- `config.py`: OmegaConf structured dataclasses. `GridConfig` (lat 32..72, lon -25..45, res 0.25; `lat`/`lon` arrays derived, 161 x 281). `CatalogConfig` (`root`, required, no default: fixes known_issues #4; file glob per modality, default = fork patterns). `BatchConfig` (`report_path`, `out_dir`, `start`, `end`, `max_batches`, `fill_nan=False`, per-slot variable filter = fork `VAR_CONFIG`, species list = fork's 28 GBIF ids, slot groups = fork `_SLOT_GROUPS`). Default YAML `biocube/conf/batches.yaml` with the fork values. No absolute paths in code.
+- `catalog.py`: `DataReport` dataclass, `discover_files(cfg)`, `scan(cfg) -> pd.DataFrame` (= `build_report`, same columns, same row order, same bounds asserts turned into `ValueError`). Scanners `nc`/`csv`/`parquet` in an `atlas.Registry`.
+- `loaders.py`: `load_era5`, `load_csv`, `load_agriculture`, `load_species`, each returning an `xr.Dataset` with time=2 on the grid; registered by modality in an `atlas.Registry`.
+- `batches.py`: `assemble_window(report, t0, t1, cfg) -> dict` and `build_batches(cfg) -> list[Path]`, writing `batch_{t0}_to_{t1}.pt`.
+- `cli.py`: argparse `main()` (`scan`, `build` subcommands; `--config` YAML + `key=value` overrides). Logging via `logging.getLogger(__name__)`; no `basicConfig` at import.
+
+Contract kept exactly (batch dict the model reads): the 13 top-level keys in fork order; `batch_metadata` = `latitudes`/`longitudes` lists, `timestamp = [str(t0), str(t1)]` ("2020-01-01 00:00:00"), `pressure_levels` (from the last ERA5 var with that dim) or None, `species_list`; every tensor float32, (2, H, W) or (2, C, H, W); variable insertion order per slot as the fork (catalog row order, then `ds.data_vars` order); NaNs kept unless `fill_nan`; zero background outside CSV/parquet points.
+
+Fork quirks reproduced (they shape the published batches): slot inference by largest intersection with strict `>` (so `z` ties go to `single_variables`); `edaphic` group lists `swvl2` twice and no `swvl1`; ERA5 keeps the first slice of each month and exact `sel` on the grid; CSV coords rounded to 0.25 and `drop_duplicates(keep="first")`; agriculture reads 4 variables by year column and the filter keeps 3; species uses the fixed 28-id list (the `is None` branch is dead); a window is skipped when `t1 > end`.
+
+Dropped (unused or broken in the fork): `_load_csv_tile`, `_ensure_two`, `_harmonise_ts`, `_stack_no_channel`, `_stack_with_channel`, `assert_shape`, the `mp.Pool` that runs tasks one by one (`apply_async(...).get()`), `logging.basicConfig` at import, and the `--fill_nan` CLI flag that treats any string as true. `batch_stats.py`, `batch_viewer.py` and the shell scripts are not ported.
+
+Dependencies (approved): numpy, pandas, pyarrow, xarray, h5netcdf, dask, torch, omegaconf, tqdm, atlas.
+
+G-batch (3.3): batches tensor by tensor (NaN-equal) and `catalog_report.parquet` equal after making `path` relative to the BioCube root.
+
+Risks: workspace resolves pandas 3 / numpy 2.5 (fork ran pandas 2 on Colab); string-dtype or copy-on-write changes could alter catalog `variables` or CSV parsing. G-batch (3.3) will show it.
 
 ## Gate results
 
 | Date | Task | Gate | Result | Where run | Notes |
 |---|---|---|---|---|---|
+| 2026-12-16 | 3.1 | design approval + G-lint (sanity) | pass | local (Windows) | Design note approved (4 decisions). No code changed. `ruff check`, `ruff format --check` clean; pytest 8 passed, 1 deselected (exit 0). |
 | 2026-12-15 | 0.1 | reference check | pass | local (Windows) | `bfm-data` HEAD `3a42c3c`, `bfm-model` HEAD `e8629b1`; upstream `bf7cac2` / `2aaf9cb` are ancestors; 0 of 270 files writable; `git check-ignore` matches `reference/`; git status clean apart from tracked edits. |
 | 2026-12-15 | 0.1 | G-lint (sanity, phase gate is after 0.4) | ruff pass; pytest collects 0 tests (exit 5) | local (Windows) | No tests exist yet (added in 0.4). Rule set unchanged by the new `[tool.ruff]` table. |
 | 2026-12-15 | 0.2 | ruff check + format --check (sanity; G-lint after 0.4) | pass | local (Windows) | No code changed; 8 files already formatted. |
@@ -77,6 +108,8 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 ## Task log
 
 Newest first. One entry per finished task: what changed, commit hash, anything left open.
+
+- **3.1** (2026-12-16): Read the fork's `scan_biocube.py` and `build_batches_monthly.py`; design note in Design notes > 3.1, approved with 4 decisions (layout, drop cruft, deps incl. tqdm, G-batch also checks the catalog). No code. Notes: (a) `known_issues` is not in either repo (it lives in the Biocube project doc); #4 is handled by a required `root`. (b) Neither `$BIOCUBE_ROOT` nor `$BFM_GOLDEN_DIR` is set locally, so G-batch in 3.3 will likely be a USER run. Commit: see `git log --grep "migration 3.1"`.
 
 - **2.4** (2026-12-16): Removed 7 dead modules from `packages/bioanalyst/src/bioanalyst`, one commit each (`aaf1fcc`..`37d8334`): `bfm/prediction_viewer.py`, `bfm/rollout_viewer.py`, `bfm/rollouts.py`, `bfm/safetensors.py`, `perceiver_core/flexible_perceiver_io.py`, `perceiver_core/perceiver_original.py`, `utils.py` (2,330 lines). This also removes every import of streamlit, easy_mpl, skillmetrics, sklearn, scipy, shapely and huggingface_hub/safetensors from package code. `mvit/` kept until Phase 5. G-keys after each removal; Phase 2 G-model passed (bitwise-equal values). Notes: (a) the `aca66f0` gate run had 2 transient pytest errors that the gate script missed (`pytest | tail` without pipefail); rechecked clean, see Gate results. (b) `bfm/eval_plots.py` still mentions `prediction_viewer.py` in its docstring (unchanged fork text). (c) NOTICE still says only the import prefix changed; deletions are in git history as it states. Commits: see `git log --grep "migration 2.4"`.
 
