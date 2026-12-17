@@ -1,0 +1,114 @@
+# BioCube batch config template: the defaults of biocube.config (bfm-data fork 3a42c3c values).
+# Set the ??? paths, e.g. `biocube --config batches.yaml scan catalog.root=/data/BioCube`.
+# tests/test_config.py checks that this file equals the defaults.
+grid:
+  lat_start: 32.0
+  lat_end: 72.0
+  lon_start: -25.0
+  lon_end: 45.0
+  resolution: 0.25
+catalog:
+  root: ???
+  patterns:
+    forest: '**/Forest/Europe_forest_data.csv'
+    land: '**/Land/Europe_land_data.csv'
+    vegetation: '**/Land/Europe_ndvi_monthly_un_025.csv'
+    agriculture: '**/Agriculture/*.csv'
+    redlist: '**/RedList/Europe_red_list_index.csv'
+    species: '**/Species/europe_species.parquet'
+    copernicus: '**/Copernicus/ERA5-monthly/**/*.nc'
+  slot_groups:
+    surface_variables:
+    - msl
+    - t2m
+    - u10
+    - v10
+    single_variables:
+    - stl
+    - z
+    - lsm
+    atmospheric_variables:
+    - t
+    - q
+    - u
+    - v
+    - z
+    edaphic_variables:
+    - stl1
+    - swvl2
+    - stl2
+    - swvl2
+    climate_variables:
+    - d2m
+    - tp
+    - avg_sdswrf
+    - avg_sdswrfcs
+    - avg_snlwrf
+    - avg_snswrf
+    - avg_tprate
+    - csfr
+    - sd
+    - smlt
+  nc_engine: h5netcdf
+batches:
+  report_path: ???
+  out_dir: ???
+  start: '2000-01-01'
+  end: '2020-06-01'
+  max_batches: null
+  fill_nan: false
+  variables:
+    surface_variables: []
+    single_variables: []
+    atmospheric_variables: []
+    edaphic_variables:
+    - stl1
+    - stl2
+    - swvl1
+    - swvl2
+    climate_variables: []
+    forest_variables: []
+    agriculture_variables:
+    - Agriculture
+    - Arable
+    - Cropland
+    land_variables: []
+    species_variables: []
+    redlist_variables: []
+    vegetation_variables: []
+    misc_variables: []
+  agriculture_variables:
+  - Agriculture
+  - Agriculture_Irrigated
+  - Arable
+  - Cropland
+  species:
+  - '1340361'
+  - '1340503'
+  - '1536449'
+  - '1898286'
+  - '1920506'
+  - '2430567'
+  - '2431885'
+  - '2433433'
+  - '2434779'
+  - '2435240'
+  - '2435261'
+  - '2437394'
+  - '2441454'
+  - '2473958'
+  - '2491534'
+  - '2891770'
+  - '3034825'
+  - '4408498'
+  - '5218786'
+  - '5219073'
+  - '5219173'
+  - '5219219'
+  - '5844449'
+  - '8002952'
+  - '8077224'
+  - '8894817'
+  - '8909809'
+  - '9809229'
+  nc_engine: h5netcdf

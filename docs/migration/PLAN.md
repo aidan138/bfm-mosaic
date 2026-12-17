@@ -78,7 +78,7 @@ Tests that need a GPU are marked `gpu`, tests that need raw data `data`. They sk
 ## Phase 3: `packages/biocube` batch path (rewrite in house style)
 
 - [x] 3.1 Read `reference/bfm-data/bfm_data/dataset_creation/batch_creation/{scan_biocube,build_batches_monthly}.py` (901 lines; dependencies numpy, pandas, pyarrow, xarray, torch, tqdm). Write a short design note in STATUS.md: modules, public functions, config object replacing hardcoded paths (known_issues #4). ASK for approval before writing code.
-- [ ] 3.2 Implement. The batch dict format the model reads is a contract: same keys, dtypes, shapes, ordering. Any change to it is an ASK.
+- [x] 3.2 Implement. The batch dict format the model reads is a contract: same keys, dtypes, shapes, ordering. Any change to it is an ASK.
 - [ ] 3.3 G-batch test.
 - Gate: G-batch (USER runs it if raw data is not local), G-lint.
 - [ ] 3.4 Switch the notebook and the bioanalyst dataloader tests to the new batch builder.

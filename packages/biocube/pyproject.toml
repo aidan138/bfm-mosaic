@@ -1,0 +1,33 @@
+[project]
+name = "biocube"
+version = "0.1.0"
+description = "BioCube batch building for BioAnalyst (rewrite of bfm-data, see NOTICE)"
+license = "MIT"
+license-files = ["LICENSE.txt", "NOTICE"]
+requires-python = ">=3.13"
+# Floors are bfm-data's (pyproject.toml at 3a42c3c); omegaconf and tqdm had none.
+# dask is needed by xarray's chunks={} and open_mfdataset. h5py: h5netcdf >=1.8 no
+# longer requires it, but it is the backend that reads the NetCDFs (fork lock: 3.12.1).
+dependencies = [
+    "atlas",
+    "dask>=2024.9.0",
+    "h5netcdf>=1.6.1,<2.0.0",
+    "h5py>=3.12.1",
+    "numpy>=2.0.0",
+    "omegaconf",
+    "pandas>=2.2.2",
+    "pyarrow>=17.0.0",
+    "torch>=2.5.1",
+    "tqdm",
+    "xarray>=2024.7.0",
+]
+
+[project.scripts]
+biocube = "biocube.cli:main"
+
+[tool.uv.sources]
+atlas = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8.2,<0.9.0"]
+build-backend = "uv_build"

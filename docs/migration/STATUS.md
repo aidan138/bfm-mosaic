@@ -5,7 +5,7 @@ Claude updates this file at the end of every task. It is how a new session knows
 ## Current
 
 - Phase: 3 (Phases 1-2 done; still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
-- Next task: 3.2 (implement `packages/biocube` per the 3.1 design note)
+- Next task: 3.3 (G-batch test against the golden batches + catalog)
 - Waiting on user: no
 
 ## Decisions log
@@ -58,6 +58,10 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 3.1 | Unused fork helpers, fake `mp.Pool`, `--fill_nan` string flag? | Drop the helpers and the Pool (plain loop); `--fill-nan` becomes `store_true`. |
 | 2026-12-16 | 3.1 | biocube dependencies? | numpy, pandas, pyarrow, xarray, h5netcdf, dask, torch, omegaconf, tqdm (keep the fork's progress bar), atlas. |
 | 2026-12-16 | 3.1 | G-batch scope? | Batches tensor by tensor (NaN-equal) plus `catalog_report.parquet`, compared with `path` made relative to the BioCube root. |
+| 2026-12-16 | 3.2 | Plan for 3.2 (package, synthetic tests; gate = G-lint + tests, real G-batch in 3.3)? | Approved. |
+| 2026-12-16 | 3.2 | Differential test against the fork on synthetic data? | Committed `packages/biocube/tests/test_fork_equivalence.py`; skips when `reference/bfm-data` is absent. |
+| 2026-12-16 | 3.2 | Attribution for the rewrite? | Copy the fork's MIT `LICENSE.txt` and add a `NOTICE` (upstream/fork commits, rewritten files). |
+| 2026-12-16 | 3.2 | h5netcdf 1.9 no longer pulls in h5py (NetCDF read fails). Fix? | Add `h5py>=3.12.1` (fork lock version) as a biocube runtime dep. |
 
 ## Design notes
 
@@ -89,6 +93,7 @@ Risks: workspace resolves pandas 3 / numpy 2.5 (fork ran pandas 2 on Colab); str
 
 | Date | Task | Gate | Result | Where run | Notes |
 |---|---|---|---|---|---|
+| 2026-12-16 | 3.2 | G-lint + biocube tests (incl. fork equivalence on synthetic data) | pass | local (Windows, CPU) | `ruff check`, `ruff format --check` clean; `pytest -m "not gpu and not data"`: 23 passed, 1 deselected (exit 0); 15 of them in `packages/biocube`. Fork equivalence: catalog `assert_frame_equal` and both batches identical (keys order, dtype, shape, NaN-equal values) vs fork `build_report`/`build_batches` on a synthetic tree (3 ERA5 files incl. pressure levels, `valid_time`, 0..360 lon and a duplicate month slice; forest/land/NDVI-monthly/red-list/combined-agriculture CSVs with jitter, duplicates, out-of-bounds points, NaNs; species parquet with bad timestamps). Negative check (scratchpad): overrides on edaphic filter, `fill_nan`, species list each make it fail. Env: torch 2.15.0+cpu, pandas 3.1.2, numpy 2.5.5, xarray 2026.12.0, h5netcdf 1.9.0, h5py 3.16.0, dask 2026.11.0. Not G-batch (real data, 3.3). |
 | 2026-12-16 | 3.1 | design approval + G-lint (sanity) | pass | local (Windows) | Design note approved (4 decisions). No code changed. `ruff check`, `ruff format --check` clean; pytest 8 passed, 1 deselected (exit 0). |
 | 2026-12-15 | 0.1 | reference check | pass | local (Windows) | `bfm-data` HEAD `3a42c3c`, `bfm-model` HEAD `e8629b1`; upstream `bf7cac2` / `2aaf9cb` are ancestors; 0 of 270 files writable; `git check-ignore` matches `reference/`; git status clean apart from tracked edits. |
 | 2026-12-15 | 0.1 | G-lint (sanity, phase gate is after 0.4) | ruff pass; pytest collects 0 tests (exit 5) | local (Windows) | No tests exist yet (added in 0.4). Rule set unchanged by the new `[tool.ruff]` table. |
@@ -109,6 +114,7 @@ Risks: workspace resolves pandas 3 / numpy 2.5 (fork ran pandas 2 on Colab); str
 
 Newest first. One entry per finished task: what changed, commit hash, anything left open.
 
+- **3.2** (2026-12-16): New `packages/biocube` (0.1.0): `config.py` (OmegaConf structured `BiocubeConfig` = grid/catalog/batches, fork values as defaults, `root`/`report_path`/`out_dir` required), `conf/batches.yaml` (same values; a test checks they match), `catalog.py` (`scan`, scanners `nc`/`csv`/`parquet` in an `atlas.registry.Registry`), `loaders.py` (ERA5, CSV, combined agriculture, species; `LOADERS` by modality), `batches.py` (`assemble_window`, `window_starts`, `build_batches`), `cli.py` (`biocube scan|build`, `--fill-nan` store_true, console script), `LICENSE.txt` (fork MIT), `NOTICE`. Tests: `packages/biocube/tests/` (`biocube_helpers.py` synthetic tree + `assert_same`, `conftest.py`, `test_biocube.py`, `test_fork_equivalence.py`). `uv.lock` updated. Notes: (a) `Registry` is imported from `atlas.registry` (`atlas/__init__` does not export it). (b) Pandas 3.1 emits `Pandas4Warning` for `pd.Categorical` with values outside the categories in the CSV loader (fork code does the same); it will raise in pandas 4, so the loader must change before pandas 4 (ASK then; codes must stay identical). (c) Off-grid parquet timestamps parse with a dateutil fallback warning, as in the fork. (d) ERA5/CSV datasets are no longer `.chunk()`ed (values are the same; the fork chunked in-memory numpy arrays). (e) `assert_same` lives in the biocube test helpers; 3.3 decides whether G-batch reuses it. Commit: see `git log --grep "migration 3.2"`.
 - **3.1** (2026-12-16): Read the fork's `scan_biocube.py` and `build_batches_monthly.py`; design note in Design notes > 3.1, approved with 4 decisions (layout, drop cruft, deps incl. tqdm, G-batch also checks the catalog). No code. Notes: (a) `known_issues` is not in either repo (it lives in the Biocube project doc); #4 is handled by a required `root`. (b) Neither `$BIOCUBE_ROOT` nor `$BFM_GOLDEN_DIR` is set locally, so G-batch in 3.3 will likely be a USER run. Commit: see `git log --grep "migration 3.1"`.
 
 - **2.4** (2026-12-16): Removed 7 dead modules from `packages/bioanalyst/src/bioanalyst`, one commit each (`aaf1fcc`..`37d8334`): `bfm/prediction_viewer.py`, `bfm/rollout_viewer.py`, `bfm/rollouts.py`, `bfm/safetensors.py`, `perceiver_core/flexible_perceiver_io.py`, `perceiver_core/perceiver_original.py`, `utils.py` (2,330 lines). This also removes every import of streamlit, easy_mpl, skillmetrics, sklearn, scipy, shapely and huggingface_hub/safetensors from package code. `mvit/` kept until Phase 5. G-keys after each removal; Phase 2 G-model passed (bitwise-equal values). Notes: (a) the `aca66f0` gate run had 2 transient pytest errors that the gate script missed (`pytest | tail` without pipefail); rechecked clean, see Gate results. (b) `bfm/eval_plots.py` still mentions `prediction_viewer.py` in its docstring (unchanged fork text). (c) NOTICE still says only the import prefix changed; deletions are in git history as it states. Commits: see `git log --grep "migration 2.4"`.

@@ -1,0 +1,19 @@
+biocube
+
+The batch-building code in this package is a rewrite of the BioCube batch
+creation code in bfm-data by TNO, licensed under the MIT License (see
+LICENSE.txt, copied from the fork).
+
+Upstream: https://github.com/BioDT/bfm-data at commit bf7cac2
+Fork:     https://github.com/aidan138/bfm-data at commit 3a42c3c
+
+Rewritten from the fork commit 3a42c3c:
+- bfm_data/dataset_creation/batch_creation/scan_biocube.py
+    -> src/biocube/catalog.py, src/biocube/config.py
+- bfm_data/dataset_creation/batch_creation/build_batches_monthly.py
+    -> src/biocube/loaders.py, src/biocube/batches.py, src/biocube/config.py
+
+The logic, constants (grid, slot groups, variable filters, species list) and
+output format follow the fork, so the batches are the same as the fork's.
+Hardcoded paths became configuration; unused helpers were not ported. Later
+changes are recorded in the bfm-mosaic git history.
