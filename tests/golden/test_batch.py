@@ -4,9 +4,11 @@ Needs ``$BIOCUBE_ROOT`` (raw BioCube) and ``$BFM_GOLDEN_DIR``; CPU only. Scans
 BioCube with ``biocube.catalog.scan``, builds batches with ``biocube.batches`` and
 the manifest's ``build_batches_args``, then checks:
 
-- the catalog equals ``catalog_report.parquet`` row by row, in order, with
-  ``path`` relative to each run's BioCube root (values only, not dtypes); on a
-  mismatch the message says whether only the row order differs;
+- the catalog has the same rows as ``catalog_report.parquet`` (values only, not
+  dtypes; ``path`` relative to each run's BioCube root). Overall row order is not
+  checked: it is the filesystem's ``rglob`` order, which varies between machines.
+  Files that share a ``planned_slot`` must keep the golden order, because that
+  order sets the variable order inside a batch slot;
 - each batch equals the golden one: same keys in the same order, dtype, shape,
   bitwise-equal values, NaN equal to NaN.
 
@@ -35,18 +37,20 @@ def _check_golden_files(golden_dir: Path, manifest: dict[str, Any]) -> None:
     assert not bad, f"golden files differ from manifest.json: {bad}"
 
 
+def _by_path(rows: list[dict]) -> list[dict]:
+    return sorted(rows, key=lambda r: r["path"])
+
+
+def _slot_order(rows: list[dict]) -> dict[str, list[str]]:
+    """Map each planned slot to its files, in catalog order."""
+    out: dict[str, list[str]] = {}
+    for r in rows:
+        out.setdefault(r["planned_slot"], []).append(r["path"])
+    return out
+
+
 def _catalog_message(new: list[dict], golden: list[dict]) -> str:
-    """Describe how two catalogs differ, saying if only the row order does."""
-
-    def key(r: dict) -> str:
-        return r["path"]
-
-    if sorted(new, key=key) == sorted(golden, key=key):
-        return (
-            "catalog rows are equal but in a different order (filesystem rglob "
-            f"order): new {[r['path'] for r in new]} vs golden "
-            f"{[r['path'] for r in golden]}"
-        )
+    """Describe how the rows of two catalogs differ (order ignored)."""
     new_paths, gold_paths = {r["path"] for r in new}, {r["path"] for r in golden}
     lines = [
         f"only new: {sorted(new_paths - gold_paths)}",
@@ -95,13 +99,26 @@ def built(biocube_root: Path, golden_dir: Path, tmp_path_factory):
 
 
 def test_catalog_matches_golden(built, biocube_root: Path) -> None:
-    """The catalog equals the golden one, row by row and in order."""
+    """Same rows as the golden catalog; same file order within each slot."""
     golden_root = built["manifest"]["build_batches_args"]["biocube_root"]
     new = catalog_records(built["report"], biocube_root)
     golden = catalog_records(built["golden_report"], golden_root)
     assert list(built["report"].columns) == list(built["golden_report"].columns)
     logger.info("catalog: %d rows (golden %d)", len(new), len(golden))
-    assert new == golden, _catalog_message(new, golden)
+    assert _by_path(new) == _by_path(golden), _catalog_message(new, golden)
+    if new != golden:
+        logger.info(
+            "catalog row order differs from golden (filesystem order): %s vs %s",
+            [r["path"] for r in new],
+            [r["path"] for r in golden],
+        )
+    new_slots, gold_slots = _slot_order(new), _slot_order(golden)
+    bad = {
+        s: (new_slots[s], gold_slots[s])
+        for s in gold_slots
+        if new_slots.get(s) != gold_slots[s]
+    }
+    assert not bad, f"file order within a slot differs (new, golden): {bad}"
 
 
 def test_batches_match_golden(built, golden_dir: Path) -> None:

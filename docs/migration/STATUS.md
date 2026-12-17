@@ -6,7 +6,7 @@ Claude updates this file at the end of every task. It is how a new session knows
 
 - Phase: 3 (Phases 1-2 done; still open from Phase 0, USER: tag `migration-reference` on both forks and push the tags)
 - Next task: 3.3 (G-batch written and committed; USER runs it on Colab)
-- Waiting on user: yes (decide how to handle the golden `catalog_report.parquet` sha256 mismatch, then rerun G-batch)
+- Waiting on user: yes (push `migration`, rerun the G-batch Colab cell, report the output)
 
 ## Decisions log
 
@@ -66,6 +66,8 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-16 | 3.3 | Catalog row order comes from filesystem `rglob` order. How strict? | Strict: catalog in exact order and batches from our own scan; on a catalog mismatch the message says whether only the order differs. |
 | 2026-12-16 | 3.3 | Where does G-batch run? | Colab, CPU is enough; BioCube at `/content/BioCube`, golden on Drive. |
 | 2026-12-16 | 3.3 | Commits for a gate that needs a push? | Same exception as 2.3: commit the test now, then `migration 3.3: record G-batch result`. |
+| 2026-12-17 | 3.3 | Golden `catalog_report.parquet` on Drive did not match the committed manifest. Fix? | User replaced `tests/golden/manifest.json` with the Drive folder's own manifest (commit `54e744f`). Only content changes: `created_utc` 2026-12-16T20:15:28 -> 2026-12-17T04:00:27, catalog sha256 `7795de4d..` -> `99c1e7d9..`, Python 3.12.13 -> 3.12.16 (plus 2-space indent). The batch, prediction, checkpoint and other sha256 are unchanged. So the Drive folder comes from a second run of the fixture script that rewrote every file; only the catalog bytes differ (rglob row order). |
+| 2026-12-17 | 3.3 | Catalog rows match but ERA5 file order differs (filesystem rglob order varies between VMs). How to check the catalog? | Same rows as golden (sorted by path), and files in the same `planned_slot` keep the golden order (that order sets variable order in a batch). Overall order is only logged. |
 
 ## Design notes
 
@@ -97,6 +99,7 @@ Risks: workspace resolves pandas 3 / numpy 2.5 (fork ran pandas 2 on Colab); str
 
 | Date | Task | Gate | Result | Where run | Notes |
 |---|---|---|---|---|---|
+| 2026-12-17 | 3.3 | G-batch (attempt 2) | batches pass; catalog fail (order only) | Colab, at `54e744f` | Golden sha256 check passed with the replaced manifest. `test_batches_match_golden` passed: 4 batches, 548 leaves each, max abs diff 0, 0 failures (golden NaNs 8786/7591/6262/5336); build 6m35s. `test_catalog_matches_golden` failed: same 11 rows, but ERA5 row order differed (new: pressure, climate-0, climate-1, single, edaphic-1, edaphic-0; golden: pressure, single, edaphic-1, edaphic-0, climate-0, climate-1). Order within each slot is the same. The test was then changed to the per-slot order rule (Decisions); rerun pending. Local harness after the change: clean 2 passed; reversed catalog passes; a swap inside one slot is caught. G-lint clean, fast suite 23 passed. |
 | 2026-12-16 | 3.3 | G-batch (attempt 1) | not run: golden check failed | Colab, at `be24f4c` | Both tests errored in setup: `catalog_report.parquet` in `MyDrive/bfm-golden-2026-12-15` does not match the manifest sha256; the 4 golden batches and `build_batches_args.json` match. No comparison ran. Cause unknown (asked the user). |
 | 2026-12-16 | 3.3 | G-lint + G-batch harness check (synthetic data) | pass; G-batch itself pending (USER, Colab) | local (Windows, CPU) | `ruff check`, `ruff format --check` clean; fast suite 23 passed, 3 deselected (exit 0). `test_batch.py` skips locally (no `$BIOCUBE_ROOT`/`$BFM_GOLDEN_DIR`). Scratchpad harness: synthetic BioCube as fake golden set + patched manifest: 2 passed; after perturbing the golden set (catalog rows reversed, species key order reversed, one forest value +1e-3, sha256 re-recorded) both tests fail with an 'order only' catalog message, a key-order message and 'not bitwise equal'. |
 | 2026-12-16 | 3.2 | G-lint + biocube tests (incl. fork equivalence on synthetic data) | pass | local (Windows, CPU) | `ruff check`, `ruff format --check` clean; `pytest -m "not gpu and not data"`: 23 passed, 1 deselected (exit 0); 15 of them in `packages/biocube`. Fork equivalence: catalog `assert_frame_equal` and both batches identical (keys order, dtype, shape, NaN-equal values) vs fork `build_report`/`build_batches` on a synthetic tree (3 ERA5 files incl. pressure levels, `valid_time`, 0..360 lon and a duplicate month slice; forest/land/NDVI-monthly/red-list/combined-agriculture CSVs with jitter, duplicates, out-of-bounds points, NaNs; species parquet with bad timestamps). Negative check (scratchpad): overrides on edaphic filter, `fill_nan`, species list each make it fail. Env: torch 2.15.0+cpu, pandas 3.1.2, numpy 2.5.5, xarray 2026.12.0, h5netcdf 1.9.0, h5py 3.16.0, dask 2026.11.0. Not G-batch (real data, 3.3). |
