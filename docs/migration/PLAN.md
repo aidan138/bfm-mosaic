@@ -81,7 +81,7 @@ Tests that need a GPU are marked `gpu`, tests that need raw data `data`. They sk
 - [x] 3.2 Implement. The batch dict format the model reads is a contract: same keys, dtypes, shapes, ordering. Any change to it is an ASK.
 - [x] 3.3 G-batch test.
 - Gate: G-batch (USER runs it if raw data is not local), G-lint.
-- [ ] 3.4 Switch the notebook and the bioanalyst dataloader tests to the new batch builder.
+- [x] 3.4 Switch the notebook and the bioanalyst dataloader tests to the new batch builder.
 
 ## Phase 4: Ingestion, one modality per sub-phase
 
