@@ -85,12 +85,34 @@ Tests that need a GPU are marked `gpu`, tests that need raw data `data`. They sk
 
 ## Phase 4: Ingestion, one modality per sub-phase
 
-Order is an ASK at the start of the phase. Candidates (only modalities BioAnalyst uses): ERA5, Copernicus NDVI, World Bank agriculture/land/forest, species occurrences, Red List (`load_redlist.py`). Audio, image, eDNA, text, xeno-canto and BOLD are out of scope.
+Order is an ASK at the start of the phase. Candidates (only modalities BioAnalyst uses): ERA5, Copernicus NDVI, World Bank agriculture/land/forest, species occurrences, Red List (`data_ingestion/ingestion_scripts/red_list.py`, `data_preprocessing/indicators/red_list.py`). Audio, image, eDNA, text, xeno-canto and BOLD are out of scope.
 
-For each modality:
-- [ ] Read the reference ingestion and preprocessing code; list what it downloads and writes.
-- [ ] ASK: reproduce the HF BioCube file as published, or fix a known issue (e.g. #3 bounding-box fill)? Fixing changes the data, so it can't pass an equality gate; it then gets its own comparison report instead.
-- [ ] Implement; compare output with the HF BioCube file (equality, or a documented diff if a fix was approved).
+Each modality has three steps:
+1. Read the reference ingestion and preprocessing code; list what it downloads and writes.
+2. ASK: reproduce the HF BioCube file as published, or fix a known issue (e.g. #3 bounding-box fill)? Fixing changes the data, so it can't pass an equality gate; it then gets its own comparison report instead.
+3. Implement; compare output with the HF BioCube file (equality, or a documented diff if a fix was approved).
+
+- [x] 4.0 ASK the modality order (2026-12-17: World Bank, Red List, Copernicus NDVI, species, ERA5).
+- 4.1 World Bank (forest, land, agriculture)
+  - [x] 4.1.1 Read
+  - [ ] 4.1.2 ASK reproduce or fix
+  - [ ] 4.1.3 Implement and compare
+- 4.2 Red List
+  - [ ] 4.2.1 Read
+  - [ ] 4.2.2 ASK reproduce or fix
+  - [ ] 4.2.3 Implement and compare
+- 4.3 Copernicus NDVI
+  - [ ] 4.3.1 Read
+  - [ ] 4.3.2 ASK reproduce or fix
+  - [ ] 4.3.3 Implement and compare
+- 4.4 Species occurrences
+  - [ ] 4.4.1 Read
+  - [ ] 4.4.2 ASK reproduce or fix
+  - [ ] 4.4.3 Implement and compare
+- 4.5 ERA5
+  - [ ] 4.5.1 Read
+  - [ ] 4.5.2 ASK reproduce or fix
+  - [ ] 4.5.3 Implement and compare
 
 ## Phase 5 (optional, later): restyle bioanalyst
 
