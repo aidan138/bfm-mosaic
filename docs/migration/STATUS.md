@@ -73,6 +73,7 @@ Each answer the user gives to an ASK goes here, so it is never asked again.
 | 2026-12-17 | 3.4 | Notebook outputs? | Clear all outputs. |
 | 2026-12-17 | 3.4 | Gate for 3.4? | G-lint locally, then the user runs the notebook on Colab (Run all); 3.4 ticked after that. |
 | 2026-12-17 | 3.4 | Commits (Colab run needs a push)? | Same as 2.3/3.3: commit now, then `migration 3.4: record notebook run`. |
+| 2026-12-17 | 3.4 | Ruff autofix removed `hf_hub_download` and `xarray` imports the inference section needs when run on its own. Fix? | Restore both with `noqa: F811` (third 3.4 commit before the Colab run). |
 
 ## Design notes
 
