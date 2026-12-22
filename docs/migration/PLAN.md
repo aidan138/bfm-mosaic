@@ -118,7 +118,7 @@ Each modality has three steps:
 
 Only with G-keys and G-model green. Keep parameter names, or add an explicit key remap applied on load and tested by G-keys. One module per task. Never fix known_issues #2 here: that belongs to a retraining branch.
 
-Done early, with user approval (2026-12-22, see STATUS.md): the namedtuple `Batch` is now `EcologicalWindow` and `load_and_process_files` is now `load_window`. Names only; the on-disk batch dict format, the `batch_*.pt` file names and the model are unchanged.
+Done early, with user approval (2026-12-22, see STATUS.md): the namedtuple `Batch` is now `EcologicalWindow` and `load_and_process_files` is now `load_window`. Collated data then got its own types: `EcologicalWindowBatch` and `WindowBatchMetadata`, next to `EcologicalWindow` and `WindowMetadata` (formerly `Metadata`) for one sample, and `custom_collate` has one path for all windows. Values on the train, predict and rollout paths, the on-disk batch dict format, the `batch_*.pt` file names and the model are unchanged.
 
 ## Out of scope for this migration
 

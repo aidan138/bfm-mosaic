@@ -86,7 +86,7 @@ def load_config(overrides: list[str]) -> DictConfig:
 
 
 def zero_fill_batch(batch: Any) -> Any:
-    """Replace NaNs with 0 in every variable group of an ``EcologicalWindow``.
+    """Replace NaNs with 0 in every variable group of an ``EcologicalWindowBatch``.
 
     Every field except ``batch_metadata``, as in notebook cell 44.
     """
@@ -102,7 +102,7 @@ def zero_fill_batch(batch: Any) -> Any:
 
 
 class ZeroFillCollate:
-    """Wrap a collate function so every ``EcologicalWindow`` it returns is zero-filled.
+    """Wrap a collate function to zero-fill every ``EcologicalWindowBatch``.
 
     Args:
         collate_fn: The dataloader's collate function.

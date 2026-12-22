@@ -9,7 +9,7 @@ Extracted from the Streamlit viewers (``prediction_viewer.py`` and
 Expected layout (as produced by ``test_lighting.py`` / ``BFM.predict_step``):
     pred[group][var] -> [B, H, W]       or [B, C, H, W]       (C = pressure levels)
     gt[group][var]   -> [B, T, H, W]    or [B, T, C, H, W]    (T index 0 is the target)
-``pred`` / ``gt`` may be dicts or ``EcologicalWindow`` namedtuples.
+``pred`` / ``gt`` may be dicts or ``EcologicalWindowBatch`` namedtuples.
 
 Example:
     from bioanalyst.bfm.eval_plots import plot_maps, batch_metrics, get_lat_lon, select_field
@@ -40,7 +40,7 @@ def to_numpy(x: ArrayLike) -> np.ndarray:
 
 
 def as_dict(batch: Any) -> Dict[str, Any]:
-    """Return an ``EcologicalWindow`` namedtuple or dict as a plain dict of variable groups."""
+    """Return an ``EcologicalWindowBatch`` namedtuple or dict as a plain dict of variable groups."""
     if isinstance(batch, dict):
         return batch
     if hasattr(batch, "_asdict"):

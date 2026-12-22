@@ -295,7 +295,7 @@ class BFMDecoder(nn.Module):
 
         Args:
             x (torch.Tensor): Encoded input tensor of shape (batch_size, sequence_length, dimension)
-            batch: EcologicalWindow object containing metadata and variables
+            batch: EcologicalWindowBatch object containing metadata and variables
             lead_time (timedelta): Time difference between input and target
 
         Returns:

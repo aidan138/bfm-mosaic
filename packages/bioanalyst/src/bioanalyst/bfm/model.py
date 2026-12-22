@@ -312,7 +312,7 @@ class BFM(LightningModule):
         Forward pass of the model.
 
         Args:
-            batch: EcologicalWindow object containing input variables and metadata
+            batch: EcologicalWindowBatch object containing input variables and metadata
             lead_time (int): Time difference in months between input and target (default=self.lead_time)
 
         Returns:
@@ -592,7 +592,7 @@ class BFMRollout(BFM):
 
     def training_step(self, batch, batch_idx):
         """
-        batch = [ EcologicalWindow(t0,t1), EcologicalWindow(t1,t2), … EcologicalWindow(tK,tK+1) ]
+        batch = [ EcologicalWindowBatch(t0,t1), EcologicalWindowBatch(t1,t2), … EcologicalWindowBatch(tK,tK+1) ]
                 length = rollout_steps + 1
         """
         xs = batch
@@ -603,7 +603,7 @@ class BFMRollout(BFM):
         roll = self.rollout_forecast(init_batch, steps=self.rollout_steps, batch_size=self.batch_size, mode="finetune")
 
         # Single rollout target loss
-        pred_last = roll["batches"][-1]  # EcologicalWindow (tK,ŷK+1)
+        pred_last = roll["batches"][-1]  # EcologicalWindowBatch (tK,ŷK+1)
         loss = self.compute_loss(pred_last, target_batch)
         traj_loss = []
         # (optional) statistics on earlier steps without grads
@@ -628,7 +628,7 @@ class BFMRollout(BFM):
         # push‑forward rollout
         roll = self.rollout_forecast(init_batch, steps=self.rollout_steps, batch_size=self.batch_size, mode="finetune")
 
-        pred_last = roll["batches"][-1]  # EcologicalWindow (tK,ŷK+1)
+        pred_last = roll["batches"][-1]  # EcologicalWindowBatch (tK,ŷK+1)
         inspect_batch_nans(roll["batches"][-1], tag="pred_last")
         inspect_batch_nans(target_batch, tag="gt_last")
 
@@ -653,7 +653,7 @@ class BFMRollout(BFM):
         # push‑forward rollout
         roll = self.rollout_forecast(init_batch, steps=self.rollout_steps, batch_size=self.batch_size, mode="finetune")
 
-        pred_last = roll["batches"][-1]  # EcologicalWindow (tK,ŷK+1)
+        pred_last = roll["batches"][-1]  # EcologicalWindowBatch (tK,ŷK+1)
         loss = self.compute_loss(pred_last, target_batch)
 
         # (optional) statistics on earlier steps without grads

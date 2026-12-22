@@ -130,7 +130,7 @@ def build_new_batch_with_prediction(old_batch, prediction_dict, groups=None, tim
        [ (old_batch's last), (model's new prediction) ]
 
     Args:
-        old_batch (namedtuple `EcologicalWindow`):
+        old_batch (namedtuple `EcologicalWindowBatch`):
             A batch with exactly 2 timesteps for each variable group, e.g. shape => [B,2,...].
         prediction_dict (dict):
             A dict keyed by group_name, then var_name -> predicted tensor of shape [B, ..., H, W].
@@ -139,7 +139,7 @@ def build_new_batch_with_prediction(old_batch, prediction_dict, groups=None, tim
         time_dim (int): The dimension index for time, typically 1 if shape => [B,T, ...].
 
     Returns:
-        new_batch (namedtuple `EcologicalWindow`):
+        new_batch (namedtuple `EcologicalWindowBatch`):
             A new batch of identical structure, also with T=2, but the second time is the newly predicted step.
     """
     if groups is None:
