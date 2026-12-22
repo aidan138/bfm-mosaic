@@ -19,8 +19,8 @@ from bioanalyst.bfm.scaler import (
 )
 
 # Namedtuple definitions
-Batch = namedtuple(
-    "Batch",
+EcologicalWindow = namedtuple(
+    "EcologicalWindow",
     [
         "batch_metadata",
         "surface_variables",
@@ -41,15 +41,15 @@ def custom_collate(batch_list):
     """
     Custom collate function that handles a batch of Batches.
     Since each file corresponds to a single sample, and we define batch_size in the DataLoader,
-    a batch from the DataLoader will be a list of Batch objects.
+    a batch from the DataLoader will be a list of EcologicalWindow objects.
     """
 
     if not batch_list:
         return batch_list
 
     # If we got a list of Batches:
-    if isinstance(batch_list[0], Batch):
-        # We need to collate them into a single Batch of stacked tensors where appropriate.
+    if isinstance(batch_list[0], EcologicalWindow):
+        # We need to collate them into a single EcologicalWindow of stacked tensors where appropriate.
 
         def collate_dicts(dict_list):
             # dict_list: list of dicts, one per sample
@@ -100,7 +100,7 @@ def custom_collate(batch_list):
         forest_vars = collate_dicts([b.forest_variables for b in batch_list])
         species_vars = collate_dicts([b.species_variables for b in batch_list])
 
-        return Batch(
+        return EcologicalWindow(
             batch_metadata=metadata,
             surface_variables=surface_vars,
             single_variables=single_vars,
@@ -223,7 +223,7 @@ class LargeClimateDataset(Dataset):
     def __len__(self):
         return max(0, len(self.files) - 1)
 
-    def load_and_process_files(self, fpath: str):
+    def load_window(self, fpath: str):
         data = torch.load(fpath, map_location="cpu", weights_only=True)
 
         latitudes = data["batch_metadata"]["latitudes"]
@@ -279,7 +279,7 @@ class LargeClimateDataset(Dataset):
             species_list=species_ids_wanted,
         )
 
-        return Batch(
+        return EcologicalWindow(
             batch_metadata=metadata,
             surface_variables=surface_vars,
             single_variables=single_vars,
@@ -295,14 +295,14 @@ class LargeClimateDataset(Dataset):
         fpath_x = self.files[idx]
         fpath_y = self.files[idx + 1]
         if self.mode == "pretrain":
-            x = self.load_and_process_files(fpath_x)
-            y = self.load_and_process_files(fpath_y)
+            x = self.load_window(fpath_x)
+            y = self.load_window(fpath_y)
             return x, y
         else:  # finetune
-            x = self.load_and_process_files(fpath_x)
+            x = self.load_window(fpath_x)
             return x
 
-    def scale_batch(self, batch: dict | Batch, direction: Literal["original", "scaled"] = "scaled"):
+    def scale_batch(self, batch: dict | EcologicalWindow, direction: Literal["original", "scaled"] = "scaled"):
         """
         Scale a batch of data back or forward.
         """
@@ -310,7 +310,7 @@ class LargeClimateDataset(Dataset):
             # print("Scaling is not enabled in the configuration.")
             return batch
         convert_to_batch = False
-        if isinstance(batch, Batch):
+        if isinstance(batch, EcologicalWindow):
             # convert from NamedTuple to dict
             batch = batch._asdict()
             convert_to_batch = True
@@ -323,5 +323,5 @@ class LargeClimateDataset(Dataset):
         )
         if convert_to_batch:
             # convert back to NamedTuple
-            batch = Batch(**batch)
+            batch = EcologicalWindow(**batch)
         return batch

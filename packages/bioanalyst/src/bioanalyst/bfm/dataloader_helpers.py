@@ -60,7 +60,7 @@ class SequentialWindowDataset(Dataset):
 
     def __init__(self, base_ds: Dataset, steps: int):
         assert steps >= 1, "steps must be ≥ 1"
-        self.base = base_ds  # yields one Batch per index
+        self.base = base_ds  # yields one EcologicalWindow per index
         self.steps = steps
 
     def __len__(self):

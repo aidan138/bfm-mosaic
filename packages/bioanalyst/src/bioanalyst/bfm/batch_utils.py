@@ -9,7 +9,7 @@ import torch
 import typer
 from dateutil.relativedelta import relativedelta
 
-from bioanalyst.bfm.dataloder import Batch, Metadata
+from bioanalyst.bfm.dataloder import EcologicalWindow, Metadata
 
 app = typer.Typer(pretty_exceptions_enable=False)
 
@@ -43,7 +43,7 @@ def convert_dict_to_namedtuple(obj: dict):
     Converts a dictionary to a named tuple.
     """
     obj["batch_metadata"] = Metadata(**obj["batch_metadata"])
-    batch = Batch(**obj)
+    batch = EcologicalWindow(**obj)
     return batch
 
 
@@ -58,7 +58,7 @@ def save_batch(batch, batch_path: str):
     """
     Saves a batch to a file.
     """
-    if isinstance(batch, Batch):
+    if isinstance(batch, EcologicalWindow):
         batch = convert_namedtuple_to_dict(batch)
     traverse_nested_dicts(batch)
     torch.save(batch, batch_path)
@@ -130,7 +130,7 @@ def build_new_batch_with_prediction(old_batch, prediction_dict, groups=None, tim
        [ (old_batch's last), (model's new prediction) ]
 
     Args:
-        old_batch (namedtuple `Batch`):
+        old_batch (namedtuple `EcologicalWindow`):
             A batch with exactly 2 timesteps for each variable group, e.g. shape => [B,2,...].
         prediction_dict (dict):
             A dict keyed by group_name, then var_name -> predicted tensor of shape [B, ..., H, W].
@@ -139,7 +139,7 @@ def build_new_batch_with_prediction(old_batch, prediction_dict, groups=None, tim
         time_dim (int): The dimension index for time, typically 1 if shape => [B,T, ...].
 
     Returns:
-        new_batch (namedtuple `Batch`):
+        new_batch (namedtuple `EcologicalWindow`):
             A new batch of identical structure, also with T=2, but the second time is the newly predicted step.
     """
     if groups is None:

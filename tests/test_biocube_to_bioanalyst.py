@@ -68,7 +68,7 @@ def test_dataloader_reads_biocube_batches(loader) -> None:
     dl, cfg = loader
     assert len(dl) == 1
     x, y = next(iter(dl))
-    assert type(x).__name__ == "Batch"
+    assert type(x).__name__ == "EcologicalWindow"
 
     assert x.batch_metadata.timestamp == [
         ("2020-01-01 00:00:00",),

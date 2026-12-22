@@ -21,8 +21,8 @@ from bioanalyst.bfm.scaler import (
 from bioanalyst.bfm.utils import DictObj
 
 # Namedtuple definitions
-Batch = namedtuple(
-    "Batch",
+EcologicalWindow = namedtuple(
+    "EcologicalWindow",
     [
         "batch_metadata",
         "surface_variables",
@@ -38,6 +38,23 @@ Batch = namedtuple(
         "misc_variables",
     ],
 )
+EcologicalWindow.__doc__ = """One sample, or B collated samples, of two consecutive months.
+
+The same type is used before and after collation; only the shapes differ.
+Axes: B = samples, T = 2 months, L = pressure levels, H, W = cropped grid
+(160 x 280 for the 161 x 281 BioCube grid with patch size 4).
+
+Fields:
+    batch_metadata: A ``Metadata``.
+    atmospheric_variables: ``{name: tensor}``, each (T, L, H, W) for one sample
+        and (B, T, L, H, W) once collated.
+    All other groups: ``{name: tensor}``, each (T, H, W) for one sample and
+        (B, T, H, W) once collated.
+
+A group without data is an empty dict. Variable order within a group matters:
+the encoder stacks variables in dict order, while the decoder names its outputs
+in config order.
+"""
 
 Metadata = namedtuple(
     "Metadata",
@@ -50,6 +67,23 @@ Metadata = namedtuple(
         "species_list",
     ],
 )
+Metadata.__doc__ = """Coordinates and time information of an ``EcologicalWindow``.
+
+"Collated" below means collated by ``default_collate``, which is what training,
+validation, prediction and rollout finetuning use (see ``custom_collate``).
+
+Fields:
+    latitudes: Tensor (H,); collated (B, H).
+    longitudes: Tensor (W,); collated (B, W).
+    timestamp: ``[t0, t1]``, strings like "2020-01-01 00:00:00"; collated
+        ``[(t0 of each sample), (t1 of each sample)]``.
+    lead_time: Months covered by the window, counting both ends (2 for
+        consecutive months); collated an int64 tensor (B,). The model's forward
+        pass uses its own ``self.lead_time`` instead.
+    pressure_levels: All levels in the file, as floats, not only the selected
+        ones; collated a list of (B,) tensors.
+    species_list: Species id strings; collated a list of B-tuples.
+"""
 
 
 def normalize_keys(d: Dict[Union[int, str], torch.Tensor]) -> Dict[str, torch.Tensor]:
@@ -60,17 +94,38 @@ def normalize_keys(d: Dict[Union[int, str], torch.Tensor]) -> Dict[str, torch.Te
 
 
 def custom_collate(batch_list):
-    """
-    Custom collate function that handles a batch of Batches.
-    Since each file corresponds to a single sample, and we define batch_size in the DataLoader,
-    a batch from the DataLoader will be a list of Batch objects.
+    """Combine B dataset items into one batch with a leading B axis.
+
+    Only the type of the first item decides what happens:
+
+    - Tuple ``(x, y)`` (``mode="pretrain"``: training, validation, prediction):
+      ``default_collate`` returns ``[x_batch, y_batch]``.
+    - List of ``EcologicalWindow`` (``SequentialWindowDataset``: rollout finetuning):
+      ``default_collate`` returns a list with one collated ``EcologicalWindow`` per step.
+    - ``EcologicalWindow`` (``mode="finetune"`` without a wrapper): the custom code below.
+
+    The custom code stacks each variable, (T, H, W) -> (B, T, H, W), but takes
+    all metadata, including ``timestamp``, from the first sample and adds no B
+    axis to it. The encoder expects batched metadata (it calls
+    ``len(latitudes[0])``), so it cannot read an ``EcologicalWindow`` made by this path.
+
+    Args:
+        batch_list: The B items returned by the dataset's ``__getitem__``.
+
+    Returns:
+        A list of collated ``EcologicalWindow`` objects, or a single ``EcologicalWindow`` for the
+        custom path. An empty ``batch_list`` is returned unchanged.
+
+    Raises:
+        RuntimeError: In the custom path, if a variable's shape differs between
+            samples.
     """
 
     if not batch_list:
         return batch_list
 
-    # If we're collating our Batch objects:
-    if isinstance(batch_list[0], Batch):
+    # If we're collating our EcologicalWindow objects:
+    if isinstance(batch_list[0], EcologicalWindow):
 
         def collate_dicts(
             dicts: List[Dict[Union[int, str], torch.Tensor]],
@@ -111,7 +166,7 @@ def custom_collate(batch_list):
         metadata = Metadata(
             latitudes=latitudes,
             longitudes=longitudes,
-            timestamp=timestamps[0],  # a list of timestamps, one per sample
+            timestamp=timestamps[0],  # first sample's [t0, t1] only
             lead_time=lead_time,
             pressure_levels=pressure_levels,
             species_list=species_list,
@@ -129,7 +184,7 @@ def custom_collate(batch_list):
         redlist_vars = collate_dicts([b.redlist_variables for b in batch_list])
         misc_vars = collate_dicts([b.misc_variables for b in batch_list])
 
-        return Batch(
+        return EcologicalWindow(
             batch_metadata=metadata,
             surface_variables=surface_vars,
             edaphic_variables=edaphic_vars,
@@ -224,23 +279,33 @@ def crop_variables(
 
 
 class LargeClimateDataset(Dataset):
-    """
-    A dataset where each file in `data_dir` is a single sample.
-    Each file should have structure:
-    {
-        "batch_metadata" {...},
-        "surface_variables" {...},
-        "edaphic_variables" {...},
-        "atmospheric_variables" {...},
-        "climate_variables" {...},
-        "species_variables" {...},
-        "vegetation_variables" {...},
-        "land_variables" {...},
-        "agriculture_variables" {...},
-        "forest_variables" {...},
-        "redlist_variables" {...}
-        "misc_variables" {...},
-    }
+    """Dataset of two-month windows, one ``.pt`` file per window.
+
+    Each file is a dict with ``batch_metadata`` (a dict) and one
+    ``{variable: tensor}`` dict per group of ``EcologicalWindow``, with tensors of shape
+    (T, H, W), or (T, L, H, W) for ``atmospheric_variables``. Files are sorted by
+    name, so names must sort in time order.
+
+    Loading a file scales the variables (if enabled), crops H and W to multiples
+    of ``model_patch_size``, zero-fills NaNs in the land, agriculture, forest and
+    vegetation groups only, and keeps only ``atmos_levels``.
+
+    What ``dataset[i]`` returns depends on ``mode``:
+
+    - "pretrain": the tuple ``(x, y)`` from files i and i + 1. With monthly
+      windows x covers months (t0, t1) and y covers (t1, t2). The length is the
+      number of files minus one.
+    - Any other value ("finetune"): the single ``EcologicalWindow`` from file i.
+
+    Args:
+        data_dir: Directory with the ``.pt`` files.
+        scaling_settings: Config with ``enabled``, ``stats_path`` and ``mode``.
+            "normalize" is min-max scaling and "standardize" is mean/std.
+        num_species: Stored but not used by this class.
+        atmos_levels: Pressure levels to keep, in this order.
+        mode: "pretrain" or "finetune", see above.
+        model_patch_size: Patch size the grid is cropped to fit.
+        max_files: If set, use only the first ``max_files`` files.
     """
 
     def __init__(
@@ -277,7 +342,8 @@ class LargeClimateDataset(Dataset):
         else:
             return len(self.files)
 
-    def load_and_process_files(self, fpath: str):
+    def load_window(self, fpath: str):
+        """Load one ``.pt`` file as one ``EcologicalWindow`` without a B axis."""
         data = torch.load(fpath, map_location="cpu", weights_only=False)
 
         latitudes = data["batch_metadata"]["latitudes"]
@@ -351,7 +417,7 @@ class LargeClimateDataset(Dataset):
 
         species_vars = normalize_keys(species_vars)
 
-        return Batch(
+        return EcologicalWindow(
             batch_metadata=metadata,
             surface_variables=surface_vars,
             edaphic_variables=edaphic_vars,
@@ -370,15 +436,15 @@ class LargeClimateDataset(Dataset):
         fpath_x = self.files[idx]
         if self.mode == "pretrain":
             fpath_y = self.files[idx + 1]
-            x = self.load_and_process_files(fpath_x)
-            y = self.load_and_process_files(fpath_y)
+            x = self.load_window(fpath_x)
+            y = self.load_window(fpath_y)
             return x, y
         else:  # finetune
-            x = self.load_and_process_files(fpath_x)
+            x = self.load_window(fpath_x)
             return x
 
     def scale_batch(
-        self, batch: dict | Batch, direction: Literal["original", "scaled"] = "scaled"
+        self, batch: dict | EcologicalWindow, direction: Literal["original", "scaled"] = "scaled"
     ):
         """
         Scale a batch of data back or forward.
@@ -386,7 +452,7 @@ class LargeClimateDataset(Dataset):
         if not self.scaling_settings.enabled:
             return batch
         convert_to_batch = False
-        if isinstance(batch, Batch):
+        if isinstance(batch, EcologicalWindow):
             # convert from NamedTuple to dict
             batch = batch._asdict()
             convert_to_batch = True
@@ -399,7 +465,7 @@ class LargeClimateDataset(Dataset):
         )
         if convert_to_batch:
             # convert back to NamedTuple
-            batch = Batch(**batch)
+            batch = EcologicalWindow(**batch)
         return batch
 
 
@@ -476,7 +542,7 @@ def compute_variable_statistics(tensor: torch.Tensor) -> dict:
     return stats
 
 
-def compute_batch_statistics(batch: Batch) -> dict:
+def compute_batch_statistics(batch: EcologicalWindow) -> dict:
     """
     Compute statistics for each sub-dictionary in the batch object.
     The batch object has the following structure:
@@ -497,7 +563,7 @@ def compute_batch_statistics(batch: Batch) -> dict:
     We skip metadata in this function and focus on actual variable tensors.
 
     Args:
-        batch (Batch): A namedtuple containing sub-dicts of variables.
+        batch (EcologicalWindow): A namedtuple containing sub-dicts of variables.
 
     Returns:
         dict: A nested dictionary of stats for each variable group.
@@ -516,7 +582,7 @@ def compute_batch_statistics(batch: Batch) -> dict:
                 group_stats[var_name] = {"note": "Not a tensor, skipping stats."}
         return group_stats
 
-    # For each field in the Batch namedtuple that is a dictionary, compute stats
+    # For each field in the EcologicalWindow namedtuple that is a dictionary, compute stats
     stats_result["surface_variables"] = process_var_dict(
         batch.surface_variables, "surface_variables"
     )
@@ -594,7 +660,7 @@ def test_dataset_and_dataloader(data_dir):
     print("\nTest completed successfully.")
 
 
-def detach_batch(batch: Batch) -> Batch:
+def detach_batch(batch: EcologicalWindow) -> EcologicalWindow:
     """
     Return a copy of batch where every torch. Tensor is
     detached, cloned, and moved to CPU, so it can be torch.save().
@@ -627,7 +693,7 @@ def detach_batch(batch: Batch) -> Batch:
             out[k] = t
         return out
 
-    return Batch(
+    return EcologicalWindow(
         batch_metadata=new_md,
         surface_variables=_detach_and_clone(batch.surface_variables),
         edaphic_variables=_detach_and_clone(batch.edaphic_variables),
@@ -653,8 +719,8 @@ def detach_preds(preds: dict) -> dict:
     return out
 
 
-def detach_graph_batch(batch: Batch) -> Batch:
-    """Detach every tensor in the Batch (break graph), but keep device."""
+def detach_graph_batch(batch: EcologicalWindow) -> EcologicalWindow:
+    """Detach every tensor in the EcologicalWindow (break graph), but keep device."""
     md = batch.batch_metadata
     new_md = md  # timestamps/lead_time floats are unchanged
 
@@ -663,7 +729,7 @@ def detach_graph_batch(batch: Batch) -> Batch:
             return None
         return {k: v.detach() for k, v in grp.items()}
 
-    return Batch(
+    return EcologicalWindow(
         batch_metadata=new_md,
         surface_variables=det_grp(batch.surface_variables),
         edaphic_variables=det_grp(batch.edaphic_variables),
@@ -679,9 +745,9 @@ def detach_graph_batch(batch: Batch) -> Batch:
     )
 
 
-def batch_to_device(batch: Batch, device: torch.device) -> Batch:
+def batch_to_device(batch: EcologicalWindow, device: torch.device) -> EcologicalWindow:
     """
-    Recursively move every tensor in the Batch to device.
+    Recursively move every tensor in the EcologicalWindow to device.
     Nontensor fields (timestamps, lists, floats) are left unchanged.
     """
     md = batch.batch_metadata
@@ -701,7 +767,7 @@ def batch_to_device(batch: Batch, device: torch.device) -> Batch:
             return None
         return {k: v.to(device) for k, v in grp.items()}
 
-    return Batch(
+    return EcologicalWindow(
         batch_metadata=new_md,
         surface_variables=move_group(batch.surface_variables),
         edaphic_variables=move_group(batch.edaphic_variables),
@@ -719,10 +785,10 @@ def batch_to_device(batch: Batch, device: torch.device) -> Batch:
 
 def inspect_batch_nans(batch, tag: str = ""):
     """
-    Print where NaN/Inf values live inside a Batch.
+    Print where NaN/Inf values live inside an EcologicalWindow.
     Args
     ----
-      batch : Batch named-tuple (pred or gt)
+      batch : EcologicalWindow named-tuple (pred or gt)
       tag : free-form label so you know which stage we are inspecting
     """
     print(f"=== NaN/Inf inspection {tag} ===")
@@ -756,9 +822,9 @@ def inspect_batch_nans(batch, tag: str = ""):
     print("================================")
 
 
-def debug_batch_devices(batch: Batch, prefix: str = ""):
+def debug_batch_devices(batch: EcologicalWindow, prefix: str = ""):
     """
-    Print out the set of devices present in this Batch.
+    Print out the set of devices present in this EcologicalWindow.
     """
     devices = set()
 
@@ -802,7 +868,7 @@ def debug_batch_devices(batch: Batch, prefix: str = ""):
 
 def detach_output_dict(d):
     """
-    Recursively detach & clone any torch.Tensor or Batch found in a dict.
+    Recursively detach & clone any torch.Tensor or EcologicalWindow found in a dict.
     Leaves other values (ints, floats, lists, etc.) untouched.
     Returns a new dict.
     """
@@ -810,7 +876,7 @@ def detach_output_dict(d):
     for k, v in d.items():
         if isinstance(v, torch.Tensor):
             out[k] = v.detach().clone().cpu()
-        elif isinstance(v, Batch):
+        elif isinstance(v, EcologicalWindow):
             out[k] = detach_batch(v)
         elif isinstance(v, dict):
             out[k] = detach_output_dict(v)
@@ -819,7 +885,7 @@ def detach_output_dict(d):
             for elem in v:
                 if isinstance(elem, torch.Tensor):
                     proc.append(elem.detach().clone().cpu())
-                elif isinstance(elem, Batch):
+                elif isinstance(elem, EcologicalWindow):
                     proc.append(detach_batch(elem))
                 elif isinstance(elem, dict):
                     proc.append(detach_output_dict(elem))
